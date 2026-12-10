@@ -89,7 +89,7 @@ const outside = (e) => { if (!pop?.contains(e.target) && !e.target.closest('#sh-
 function showAchievement({ title, hint }) {
   const node = h(`<div class="sh-achtoast" role="status">
     <div class="pic">${cloverSVG()}</div>
-    <div><span class="muted">${icon('trophy')}Ачивка</span><b>${esc(title)}</b><span>${esc(hint)}</span></div></div>`);
+    <div><b>${icon('trophy')}${esc(title)}</b><span>${esc(hint)}</span></div></div>`);
   document.body.appendChild(node);
   emit('mascot.celebrate', {});
   setTimeout(() => node.classList.add('out'), 4200);

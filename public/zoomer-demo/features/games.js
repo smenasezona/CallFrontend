@@ -273,7 +273,7 @@ function stopGame(interrupted = false) {
 function startWaiting() {
   waiting = true;
   emit('wait.start', { id: LATE });
-  say(`${short(late)} ещё нет. Пока ждём — тотализатор: во сколько зайдёт?`, 6000);
+  say(`${short(late)} пока не в звонке. Ждём — тотализатор: во сколько зайдёт?`, 6000);
   BOT_BETS.forEach((b) => bets.push({ ...b }));
   openLobby('bets');
   const tick = setInterval(() => {

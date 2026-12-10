@@ -187,7 +187,7 @@ function vibeCard(end) {
   const peak = Math.max(1, ...bins);
   const pts = bins.map((n, k) => `${((k + 0.5) / BINS) * 600},${56 - (n / peak) * 40}`).join(' ');
   const used = [...new Set(segs.map((s) => s.vibe))];
-  return `<div class="card sh-rcard sh-rvibe"><h3>${icon('activity')}Вайб встречи</h3>
+  return `<div class="card sh-rcard sh-rvibe"><h3>Вайб встречи</h3>
     <svg viewBox="0 0 600 60" preserveAspectRatio="none" role="img" aria-label="Вайб по времени и плотность реакций">
       ${segs.map((s) => `<rect x="${x(s.t)}" y="8" width="${Math.max(1, x(s.until) - x(s.t))}" height="48" rx="4" fill="${VIBE[s.vibe].color}" opacity=".35"/>`).join('')}
       ${gaps.map(([a, b]) => `<rect x="${x(a)}" y="4" width="${Math.max(3, x(b) - x(a))}" height="56" fill="#6b6b6b" opacity=".85"/>`).join('')}
@@ -203,7 +203,7 @@ function questsCard() {
   const st = (q) => (q.status === 'done' ? 'готово' : q.status === 'offered' ? 'ждёт ответа' : q.status === 'declined' ? 'отклонён' : q.overdue ? 'просрочен' : 'в работе');
   const rows = list.map((q) => `<li class="${q.status}"><span><b>${esc(q.title)}</b><small>${esc(q.assignees.map(nameOf).join(', '))} · ${q.reward} XP · ${st(q)}${q.prev ? ' · с прошлого раза' : ''}</small></span>
     ${q.status === 'active' && q.assignees.includes(me().id) ? `<button class="btn" data-done="${q.id}">Отметить выполненным</button>` : q.status === 'done' ? icon('circle-check') : ''}</li>`).join('');
-  return `<div class="card sh-rcard" id="sh-rquests"><h3>${icon('scroll')}Квесты</h3>${rows ? `<ul class="sh-rlist">${rows}</ul>` : '<p class="muted">Квестов не было</p>'}</div>`;
+  return `<div class="card sh-rcard" id="sh-rquests"><h3>Квесты</h3>${rows ? `<ul class="sh-rlist">${rows}</ul>` : '<p class="muted">Квестов не было</p>'}</div>`;
 }
 
 function xpCard() {
@@ -215,7 +215,7 @@ function xpCard() {
   const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const ach = events('achievement');
   const lv = level();
-  return `<div class="card sh-rcard" id="sh-rxp"><h3>${icon('zap')}XP и ачивки</h3>
+  return `<div class="card sh-rcard" id="sh-rxp"><h3>XP и ачивки</h3>
     <div class="sh-rstats"><div><b>+${got}</b><span>заработано</span></div><div><b>${spent}</b><span>потрачено</span></div><div><b>${lv.n}</b><span>уровень · ${S.xp} XP</span></div></div>
     ${top.length ? `<ul class="sh-rlist plain">${top.map(([why, n]) => `<li><span>${esc(why)}</span><b>+${n}</b></li>`).join('')}</ul>` : ''}
     <div class="sh-rach">${ach.map((a) => `<span class="got">${icon(a.icon)}${esc(a.title)}</span>`).join('')}
@@ -255,7 +255,7 @@ function momentsCard() {
     const best = [...people()].sort((a, b) => carpets[a.id] - carpets[b.id])[0]; // eslint-disable-line no-undef
     if (best) carpet = `<li><span class="t">—</span>${icon('star')}<span>самый чистый ковёр — ${esc(nameOf(best.id))}, ${Math.round(100 - carpets[best.id])}%</span></li>`; // eslint-disable-line no-undef
   }
-  return `<div class="card sh-rcard"><h3>${icon('star')}Моменты</h3>
+  return `<div class="card sh-rcard"><h3>Моменты</h3>
     <ul class="sh-rmoments">${list.map((m) => `<li><span class="t">${at(m.t)}</span>${icon(m.icon)}<span>${esc(m.text)}</span></li>`).join('')}${carpet}</ul>
     ${!list.length && !carpet ? '<p class="muted">Спокойная встреча: ни метеоритов, ни штормов</p>' : ''}</div>`;
 }
@@ -266,7 +266,7 @@ function anonCard() {
   const skipped = new Set(events('anon.skip').map((e) => e.id));
   const votes = (id) => events('anon.vote').filter((e) => e.id === id).length;
   const rows = qs.map((q) => `<li><span><b>${esc(q.text)}</b><small>${read.has(q.id) ? 'зачитан' : skipped.has(q.id) ? 'пропущен' : 'не дошла очередь'} · +${votes(q.id)}</small></span></li>`).join('');
-  return `<div class="card sh-rcard"><h3>${icon('eye-off')}Анонимные вопросы</h3>${rows ? `<ul class="sh-rlist">${rows}</ul>` : '<p class="muted">Анонимных вопросов не было</p>'}</div>`;
+  return `<div class="card sh-rcard"><h3>Анонимные вопросы</h3>${rows ? `<ul class="sh-rlist">${rows}</ul>` : '<p class="muted">Анонимных вопросов не было</p>'}</div>`;
 }
 
 function betsCard() {
@@ -282,7 +282,7 @@ function betsCard() {
       rows.push(`<li><span><b>Ставка: уложимся в «${esc(open?.item ?? 'пункт')}»?</b><small>${e.side === 'yes' ? 'уложились' : 'не уложились'} · выиграли: ${esc(who)}${mine ? ` · твоя ставка ${mine.side === 'yes' ? 'Да' : 'Нет'}, ${mine.stake} XP` : ''}</small></span>${won ? '<em class="win">выигрыш</em>' : ''}</li>`);
     }
   });
-  return `<div class="card sh-rcard"><h3>${icon('gauge')}Ставка и тотализатор</h3>${rows.length ? `<ul class="sh-rlist">${rows.join('')}</ul>` : '<p class="muted">Ставок не было</p>'}</div>`;
+  return `<div class="card sh-rcard"><h3>Ставка и тотализатор</h3>${rows.length ? `<ul class="sh-rlist">${rows.join('')}</ul>` : '<p class="muted">Ставок не было</p>'}</div>`;
 }
 
 let earlyPaid = false;
@@ -299,7 +299,7 @@ function timeCard(end) {
   } else {
     text = `Ушли раньше, закрыто пунктов: ${closed} из ${AGENDA.length}. Бонус за раннее окончание — только когда повестка пройдена`; // eslint-disable-line no-undef
   }
-  return `<div class="card sh-rcard"><h3>${icon('hourglass')}Время</h3>
+  return `<div class="card sh-rcard"><h3>Время</h3>
     <div class="sh-rstats"><div><b>${mmss(took)}</b><span>длилась</span></div><div><b>${mmss(plan)}</b><span>по плану</span></div><div><b>${closed}/${AGENDA.length}</b><span>пунктов закрыто</span></div></div>
     <p class="${took > plan ? 'over' : ''}">${text}</p></div>`; // eslint-disable-line no-undef
 }
