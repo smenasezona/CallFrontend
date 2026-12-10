@@ -2,17 +2,17 @@
 // (спека 6.1). Боты голосуют и выбирают батарейку через сидированный RNG.
 
 import {
-  $, $$, S, SEED, VIBE, VIBES, calmer, emit, esc, h, me, on, people, person, personalCeiling,
-  play, reducedMotion, rng, toast, wrap,
+  $, $$, S, SEED, VIBE, VIBES, calmer, emit, esc, h, icon, me, on, people, person, personalCeiling,
+  play, reducedMotion, rng, toast, vibeIcon, wrap,
 } from './core.js';
 
 const STORE = 'shmyak-prejoin';
 const BALLOT_MS = 15000;
 const PASS = 0.6;
 const BATTERY = {
-  low: { emoji: '🪫', name: 'На минималках', short: 'Минимум', hint: 'Без пульс-опросов и подсказок, маскот не садится к тебе. Появится «Уйти по-английски».' },
-  mid: { emoji: '🔋', name: 'Норм', short: 'Норм', hint: 'Всё как обычно.' },
-  high: { emoji: '⚡', name: 'Заряжен', short: 'Заряжен', hint: 'Зовут в мини-игры и квесты первым.' },
+  low: { icon: 'battery-low', name: 'На минималках', short: 'Минимум', hint: 'Без пульс-опросов и подсказок, маскот не садится к тебе. Появится «Уйти по-английски».' },
+  mid: { icon: 'battery-medium', name: 'Норм', short: 'Норм', hint: 'Всё как обычно.' },
+  high: { icon: 'battery-full', name: 'Заряжен', short: 'Заряжен', hint: 'Зовут в мини-игры и квесты первым.' },
 };
 const PERKS = {
   office: 'Тихо и по делу · стикеры без звука · метеоритов нет',
@@ -22,7 +22,8 @@ const PERKS = {
 /** Боты с понятной причиной сидеть на минималках. */
 const LOW_BATTERY = ['nika', 'lena', 'yura'];
 
-const label = (v) => `${VIBE[v].name} ${VIBE[v].emoji}`;
+const label = (v) => VIBE[v].name;
+const labelIcon = (v) => `${vibeIcon(v)}${VIBE[v].name}`;
 
 /* ---------- тема ---------- */
 export function applyVibe(vibe, animate = false) {
@@ -56,11 +57,11 @@ function mountPrejoin() {
     <span class="label" id="sh-vibe-l">Вайб-чек: какой созвон ты сегодня вывозишь?</span>
     <div class="sh-vibes" role="radiogroup" aria-labelledby="sh-vibe-l">${VIBES.map((v) => `
       <button type="button" class="sh-vibe" role="radio" data-v="${v}">
-        <span class="e" aria-hidden="true">${VIBE[v].emoji}</span><b>${VIBE[v].name}</b><small>${PERKS[v]}</small>
+        <span class="e">${vibeIcon(v)}</span><b>${VIBE[v].name}</b><small>${PERKS[v]}</small>
       </button>`).join('')}</div>
     <span class="label" id="sh-bat-l">Батарейка</span>
     <div class="sh-seg" role="radiogroup" aria-labelledby="sh-bat-l">${Object.entries(BATTERY).map(([k, b]) => `
-      <button type="button" role="radio" data-b="${k}"><span aria-hidden="true">${b.emoji}</span>${b.name}</button>`).join('')}</div>
+      <button type="button" role="radio" data-b="${k}">${icon(b.icon)}${b.name}</button>`).join('')}</div>
     <div class="sh-hint" id="sh-bat-hint"></div>
   </div>`);
   side.insertBefore(block, $('#joinBtn'));
@@ -119,7 +120,7 @@ function reveal() {
       <div class="sub">${people().length} голосов. Побеждает большинство, при ничьей — что спокойнее.</div>
       <div class="sh-cols">${VIBES.map((v) => `
         <div class="sh-col ${v === result.vibe ? 'win' : ''}">
-          <div class="t"><span>${label(v)}</span><span>${result.count[v]}</span></div>
+          <div class="t"><span class="sh-il">${labelIcon(v)}</span><span>${result.count[v]}</span></div>
           <div class="faces">${people().filter((p) => S.people[p.id].vibe === v).map((p, i) => `
             <div class="ava" title="${esc(p.name)}" style="background:${p.color};animation-delay:${0.15 + i * 0.08}s">${esc(initials(p.name))}</div>`).join('')}</div>
         </div>`).join('')}</div>
@@ -145,10 +146,10 @@ function reveal() {
 function badges(id) {
   const p = S.people[id];
   if (!p) return '';
-  const shield = calmer(p.vibe, S.vibe) ? '<span title="Личный вайб спокойнее комнаты: в тебя не летят метеориты">🛡️</span>' : '';
+  const shield = calmer(p.vibe, S.vibe) ? `<span title="Личный вайб спокойнее комнаты: в тебя не летят метеориты">${icon('shield')}</span>` : '';
   return `<span class="sh-badges" aria-label="Вайб ${VIBE[p.vibe].name}, батарейка ${BATTERY[p.battery].name}">` +
-    `<span title="Вайб: ${VIBE[p.vibe].name}">${VIBE[p.vibe].emoji}</span>` +
-    `<span title="Батарейка: ${BATTERY[p.battery].name}">${BATTERY[p.battery].emoji}</span>${shield}</span>`;
+    `<span title="Вайб: ${VIBE[p.vibe].name}">${vibeIcon(p.vibe)}</span>` +
+    `<span title="Батарейка: ${BATTERY[p.battery].name}">${icon(BATTERY[p.battery].icon)}</span>${shield}</span>`;
 }
 function badge(node) {
   const id = node.dataset.id;
@@ -217,7 +218,7 @@ function renderBallot() {
   const yes = Object.values(ballot.votes).filter(Boolean).length;
   const mine = ballot.votes[me().id];
   const who = ballot.by === me().id ? 'Ты предлагаешь' : `${esc(person(ballot.by).name)} предлагает`;
-  node.innerHTML = `<span>${who}: ${label(ballot.target)}</span>
+  node.innerHTML = `<span class="sh-il">${who}: ${labelIcon(ballot.target)}</span>
     <span class="muted">${left} с</span>
     <span class="bar" title="За: ${yes} из ${people().length}"><i style="width:${(yes / people().length) * 100}%"></i></span>
     <button class="btn" data-y="1" aria-pressed="${mine === true}">За</button>
@@ -239,7 +240,7 @@ on('reaction', (e) => {
     offered = true;
     emit('mascot.say', { text: 'Тут явно хаос. Переключим?' });
     const node = h(`<div class="sh-ballot" role="group" aria-label="Вайб-барометр">
-      <span>😈 Тут явно хаос. Переключим?</span>
+      <span class="sh-il">${icon('gauge')}Тут явно хаос. Переключим?</span>
       <button class="btn primary" data-go>Голосовать</button><button class="btn" data-no>Не надо</button></div>`);
     node.querySelector('[data-go]').onclick = () => { node.remove(); propose('chaos'); };
     node.querySelector('[data-no]').onclick = () => node.remove();
@@ -261,7 +262,7 @@ function renderQuietButton() {
   const low = S.people[me().id]?.battery === 'low';
   let btn = $('#sh-quiet');
   if (low && !btn) {
-    btn = h('<button class="ctl" id="sh-quiet" aria-label="Уйти по-английски"><span aria-hidden="true" style="font-size:18px">🫥</span><span class="tip">Уйти по-английски</span></button>');
+    btn = h(`<button class="ctl" id="sh-quiet" aria-label="Уйти по-английски">${icon('ghost')}<span class="tip">Уйти по-английски</span></button>`);
     btn.onclick = leaveQuietly;
     $('#cLeave').before(btn);
   } else if (!low && btn) btn.remove();
@@ -273,7 +274,7 @@ function leaveQuietly() {
   $$('[data-id="me"]').forEach((n) => n.classList.add('sh-melting'));
   setTimeout(() => {
     $('#results').classList.remove('hidden');
-    $('#results').innerHTML = `<div class="modal"><h2>Ушли по-английски 🫥</h2>
+    $('#results').innerHTML = `<div class="modal"><h2>Ушли по-английски</h2>
       <div class="sub">Без звука выхода. Плитка растаяла, маскот молча помахал.</div>
       <button class="btn primary block" onclick="location.reload()">Вернуться в созвон</button></div>`;
   }, 1400);
@@ -287,7 +288,7 @@ function renderChip() {
     chip.onclick = () => switchTab('fun'); // eslint-disable-line no-undef
     $('#agendaTag').before(chip);
   }
-  chip.textContent = `${VIBE[S.vibe].emoji} ${VIBE[S.vibe].name}`;
+  chip.innerHTML = labelIcon(S.vibe);
 }
 
 function renderFun() {
@@ -299,15 +300,15 @@ function renderFun() {
   const mine = S.people[me().id];
   const ceiling = personalCeiling();
   root.innerHTML = `<div class="card">
-    <h3>Вайб комнаты <span class="badge live">${label(S.vibe)}</span></h3>
+    <h3>Вайб комнаты <span class="badge live sh-il">${labelIcon(S.vibe)}</span></h3>
     <p>Сменить можно только голосованием: 15 секунд, нужно 60% «за».${ceiling !== S.vibe ? ` У тебя потолок — ${label(ceiling)}: звуки и метеориты по нему.` : ''}</p>
-    <div class="sh-row">${VIBES.filter((v) => v !== S.vibe).map((v) => `<button class="btn" data-p="${v}">${label(v)}</button>`).join('')}</div>
+    <div class="sh-row">${VIBES.filter((v) => v !== S.vibe).map((v) => `<button class="btn" data-p="${v}">${labelIcon(v)}</button>`).join('')}</div>
   </div>
   <div class="card">
     <h3>Мой вайб и батарейка</h3>
     <p>Личный вайб — твой потолок, он виден всем на плитке.</p>
-    <div class="sh-seg" role="radiogroup" aria-label="Мой вайб">${VIBES.map((v) => `<button role="radio" data-mv="${v}" aria-checked="${mine.vibe === v}">${VIBE[v].emoji} ${VIBE[v].name}</button>`).join('')}</div>
-    <div class="sh-seg" role="radiogroup" aria-label="Батарейка">${Object.entries(BATTERY).map(([k, b]) => `<button role="radio" data-mb="${k}" aria-checked="${mine.battery === k}" title="${b.name}">${b.emoji} ${b.short}</button>`).join('')}</div>
+    <div class="sh-seg" role="radiogroup" aria-label="Мой вайб">${VIBES.map((v) => `<button role="radio" data-mv="${v}" aria-checked="${mine.vibe === v}">${labelIcon(v)}</button>`).join('')}</div>
+    <div class="sh-seg" role="radiogroup" aria-label="Батарейка">${Object.entries(BATTERY).map(([k, b]) => `<button role="radio" data-mb="${k}" aria-checked="${mine.battery === k}" title="${b.name}">${icon(b.icon)}${b.short}</button>`).join('')}</div>
   </div>`;
   root.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => propose(b.dataset.p)));
   root.querySelectorAll('[data-mv]').forEach((b) => (b.onclick = () => {

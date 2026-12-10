@@ -81,6 +81,21 @@ export function wrap(name, after) {
   };
 }
 
+/* ---------- иконки lucide (ISC), как в демке ---------- */
+const ICONS = {
+  briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  'battery-low': '<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2M6 11v2"/>',
+  'battery-medium': '<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/>',
+  'battery-full': '<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2M6 11v2M10 11v2M14 11v2"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  ghost: '<path d="M9 10h.01M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+};
+export const icon = (name, cls = '', color = '') =>
+  `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"${color ? ` style="color:${color}"` : ''}>${ICONS[name]}</svg>`;
+
 /* ---------- тосты ---------- */
 let toastRoot;
 export function toast(text, { ms = 3200, tone } = {}) {
@@ -126,7 +141,8 @@ export const VOLUME = {
   chill: { reaction: 0.6, ui: 0.6 },
   chaos: { reaction: 1, ui: 1 },
 };
-export const sound = { muted: false, speakingDuck: () => false };
+// Звуки пока выключены: включить — muted: false.
+export const sound = { muted: true, speakingDuck: () => false };
 
 export function play(name, kind = 'ui') {
   if (sound.muted) return;
@@ -142,10 +158,12 @@ export function play(name, kind = 'ui') {
 /* ---------- вайбы ---------- */
 export const VIBES = ['office', 'chill', 'chaos'];
 export const VIBE = {
-  office: { name: 'Офис', emoji: '👔' },
-  chill: { name: 'Чилл', emoji: '🧃' },
-  chaos: { name: 'Хаос', emoji: '😈' },
+  office: { name: 'Офис', icon: 'briefcase', color: '#4C8DFF' },
+  chill: { name: 'Чилл', icon: 'coffee', color: '#B79CFF' },
+  chaos: { name: 'Хаос', icon: 'flame', color: '#C6FF3D' },
 };
+/** Иконка вайба его цветом (эмодзи в интерфейсе нет — только в реакциях). */
+export const vibeIcon = (v, cls = '') => icon(VIBE[v].icon, cls, VIBE[v].color);
 export const calmer = (a, b) => VIBES.indexOf(a) < VIBES.indexOf(b);
 /** Личный вайб — потолок: если он спокойнее комнаты, у тебя всё по нему. */
 export function personalCeiling(id) {
