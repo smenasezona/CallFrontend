@@ -256,7 +256,7 @@ export function play(name, kind = 'ui') {
 export const VIBES = ['office', 'chill', 'chaos'];
 export const VIBE = {
   office: { name: 'Офис', icon: 'briefcase', color: '#4C8DFF' },
-  chill: { name: 'Чилл', icon: 'coffee', color: '#B79CFF' },
+  chill: { name: 'Чилл', icon: 'coffee', color: '#6CB4FF' },
   chaos: { name: 'Хаос', icon: 'flame', color: '#C6FF3D' },
 };
 /** Иконка вайба его цветом (эмодзи в интерфейсе нет — только в реакциях). */

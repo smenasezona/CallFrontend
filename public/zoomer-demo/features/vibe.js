@@ -43,7 +43,6 @@ function setRoomVibe(vibe, by) {
   S.vibe = vibe;
   applyVibe(vibe, true);
   emit('vibe.set', { vibe, by });
-  refreshBadges();
   renderFun();
   renderChip();
 }
@@ -135,32 +134,10 @@ function reveal() {
   document.body.appendChild(node);
   play('vibe_reveal');
   applyVibe(result.vibe, true);
-  refreshBadges();
   renderFun();
   renderChip();
   setTimeout(() => node.isConnected && close(), 9000);
   emit('mascot.say', { text: `Вайб-чек: ${VIBES.map((v) => `${VIBE[v].name} — ${result.count[v]}`).join(', ')}. ${line}` });
-}
-
-/* ---------- бейджи ---------- */
-function badges(id) {
-  const p = S.people[id];
-  if (!p) return '';
-  const shield = calmer(p.vibe, S.vibe) ? `<span title="Личный вайб спокойнее комнаты: в тебя не летят метеориты">${icon('shield')}</span>` : '';
-  return `<span class="sh-badges" aria-label="Вайб ${VIBE[p.vibe].name}, батарейка ${BATTERY[p.battery].name}">` +
-    `<span title="Вайб: ${VIBE[p.vibe].name}">${vibeIcon(p.vibe)}</span>` +
-    `<span title="Батарейка: ${BATTERY[p.battery].name}">${icon(BATTERY[p.battery].icon)}</span>${shield}` +
-    (S.afk.has(id) ? `<span class="sh-afk" title="Похоже, не у экрана">${icon('moon')}</span>` : '') + '</span>';
-}
-function badge(node) {
-  const id = node.dataset.id;
-  const host = node.classList.contains('tile') ? node : node.querySelector('.nm');
-  if (!host) return;
-  host.querySelector('.sh-badges')?.remove();
-  host.insertAdjacentHTML('beforeend', badges(id));
-}
-export function refreshBadges() {
-  $$('.marker[data-id], .tile[data-id], .person[data-id]').forEach(badge);
 }
 
 /* ---------- голосование за смену вайба ---------- */
@@ -254,7 +231,6 @@ on('reaction', (e) => {
 function setBattery(level) {
   S.people[me().id].battery = level;
   emit('battery.set', { level });
-  refreshBadges();
   renderFun();
   renderQuietButton();
 }
@@ -315,8 +291,7 @@ function renderFun() {
   root.querySelectorAll('[data-mv]').forEach((b) => (b.onclick = () => {
     mine.vibe = b.dataset.mv;
     emit('vibe.personal', { vibe: mine.vibe });
-    refreshBadges();
-    renderFun();
+      renderFun();
   }));
   root.querySelectorAll('[data-mb]').forEach((b) => (b.onclick = () => setBattery(b.dataset.mb)));
   // Слот «Фича из спеки» из демки больше не нужен: фичи здесь.
@@ -332,9 +307,6 @@ export function install() {
     renderQuietButton();
     setTimeout(reveal, 900);
   });
-  wrap('markerEl', (node) => { badge(node); });
-  wrap('renderGrid', () => $$('.tile[data-id]').forEach(badge));
-  wrap('renderPeople', () => $$('.person[data-id]').forEach(badge));
 }
 
 export { setRoomVibe, BATTERY };

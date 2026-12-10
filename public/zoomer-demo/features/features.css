@@ -4,10 +4,10 @@
 :root { --on-accent: #fff; --accent-2: #7d9bff; }
 html[data-vibe="office"] { --radius-lg: 10px; }
 html[data-vibe="chill"] {
-  --app: #15121C; --surface: #1F1B29; --surface-light: #241F30; --surface-subtle: #2A2436;
-  --line: #262031; --line-strong: #3A3249; --text: #F3EEFA; --muted: #A79CB8; --quiet: #8F84A2;
-  --blue: #B79CFF; --blue-hover: #C7B2FF; --blue-tint: rgba(183,156,255,.16);
-  --on-accent: #15121C; --accent-2: #FFB38A; --radius-lg: 20px;
+  --app: #10141C; --surface: #171C26; --surface-light: #1B2130; --surface-subtle: #212838;
+  --line: #1E2533; --line-strong: #2F384A; --text: #EEF3FA; --muted: #9DA8BC; --quiet: #8893A8;
+  --blue: #6CB4FF; --blue-hover: #8CC5FF; --blue-tint: rgba(108,180,255,.16);
+  --on-accent: #0E1420; --accent-2: #FFB38A; --radius-lg: 20px;
 }
 html[data-vibe="chaos"] {
   --app: #09090B; --surface: #141416; --surface-light: #18181B; --surface-subtle: #1D1D21;
@@ -62,12 +62,6 @@ body:has(#screen:not(.hidden)) .sh-toasts { top: auto; bottom: 132px; flex-direc
 .sh-line { font-size: 15px; font-weight: 600; }
 
 /* ---------- бейджи вайба и батарейки ---------- */
-.sh-badges { display: inline-flex; align-items: center; gap: 3px; line-height: 0; color: var(--muted); }
-.sh-badges svg.i { width: 12px; height: 12px; }
-.tile .sh-badges svg.i, .person .sh-badges svg.i { width: 14px; height: 14px; }
-.marker .nm .sh-badges { margin-left: 4px; }
-.tile .sh-badges { position: absolute; left: 8px; top: 8px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 4px 6px; border-radius: var(--radius); gap: 4px; font-size: 12px; }
-.person .sh-badges { margin-left: 6px; font-size: 12px; }
 .marker.sh-melting, .tile.sh-melting, .person.sh-melting { animation: sh-melt 1.4s ease-in forwards; }
 @keyframes sh-melt { to { opacity: 0; filter: blur(6px); transform: translate(-50%, -30%) scale(.8); } }
 .tile.sh-melting, .person.sh-melting { animation-name: sh-melt-flat; }
@@ -186,7 +180,6 @@ body:has(#screen:not(.hidden)) .sh-toasts { top: auto; bottom: 132px; flex-direc
 .sh-crater svg { width: 100%; height: 100%; }
 .tile .sh-crater { inset: 18% 22%; }
 .sh-crater.mine { pointer-events: auto; cursor: grab; touch-action: none; }
-.sh-afk { color: #B79CFF; }
 .sh-afkbar { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 110; display: flex; white-space: nowrap; align-items: center; gap: 12px;
   background: var(--surface); border: 1px solid var(--line-strong); padding: 8px 8px 8px 14px; border-radius: var(--radius-lg); animation: sh-in .2s var(--ease-out); }
 .sh-afkbar .btn { height: 30px; }
@@ -552,7 +545,7 @@ body.sh-lobby-on .marker .bubble { transform: scale(.78); transition: transform 
 .sh-subs span.said { color: #fff; }
 .sh-subs span.now { color: #fff; text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: 4px; }
 .sh-sub-chill .sh-subs { background: rgba(0,0,0,.35); padding: 8px 12px; border-radius: 14px; }
-.sh-sub-chill .sh-subs span.now { color: #B79CFF; text-decoration: none; }
+.sh-sub-chill .sh-subs span.now { color: #6CB4FF; text-decoration: none; }
 .sh-sub-chaos .sh-subs { font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; }
 .sh-sub-chaos .sh-subs span.now { color: #C6FF3D; text-decoration: none; display: inline-block; transform: rotate(-3deg) scale(1.12); }
 .sh-sub-office .sh-subs { font-size: 15px; font-weight: 400; }

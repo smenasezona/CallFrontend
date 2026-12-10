@@ -70,8 +70,8 @@ export function outfit(kind) {
       return `<g fill="none" stroke="#141416" stroke-width="2"><circle cx="42.5" cy="45" r="7"/><circle cx="57.5" cy="45" r="7"/><path d="M49.5 45h1"/></g>
         <path d="M43 76 l7 3.5 l7 -3.5 v7 l-7 -3.5 l-7 3.5 Z" fill="#FF4D3D" stroke="#141416" stroke-width="1"/>`;
     case 'chill': // наушники поверх шлема
-      return `<path d="M8 48 Q8 2 50 2 Q92 2 92 48" fill="none" stroke="#B79CFF" stroke-width="4.5" stroke-linecap="round"/>
-        <rect x="1" y="40" width="11" height="20" rx="5" fill="#B79CFF"/><rect x="88" y="40" width="11" height="20" rx="5" fill="#B79CFF"/>`;
+      return `<path d="M8 48 Q8 2 50 2 Q92 2 92 48" fill="none" stroke="#6CB4FF" stroke-width="4.5" stroke-linecap="round"/>
+        <rect x="1" y="40" width="11" height="20" rx="5" fill="#6CB4FF"/><rect x="88" y="40" width="11" height="20" rx="5" fill="#6CB4FF"/>`;
     case 'chaos': // тёмные очки и праздничный колпак
       return `<path d="M33 41 h14 l-2 8 h-10 Z M53 41 h14 l-2 8 h-10 Z" fill="#141416"/><path d="M47 43 h6" stroke="#141416" stroke-width="2"/>
         <path d="M50 -22 L62 4 H38 Z" fill="#FF3DCB" stroke="#141416" stroke-width="1.2"/>

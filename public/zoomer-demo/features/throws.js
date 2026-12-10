@@ -7,7 +7,6 @@ import { $, $$, S, SEED, addXP, calmer, emit, esc, h, icon, me, on, people, pers
 import { mascotCenter, say } from './mascot.js';
 import { meteorSVG } from './sticker-art.js';
 import { center, gridView, holdGlobe, launchPad, spotOf, stage } from './stage.js';
-import { refreshBadges } from './vibe.js';
 
 const SLOW_MS = 3000;
 const FAST_MS = 800;
@@ -248,7 +247,6 @@ function setAfk(id, on) {
   if (on === S.afk.has(id)) return;
   if (on) S.afk.add(id); else S.afk.delete(id);
   paintCraters();
-  refreshBadges();
   emit(on ? 'afk' : 'back', { id });
   if (id === me().id) {
     renderMyCrater();
