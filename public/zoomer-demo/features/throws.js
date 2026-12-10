@@ -3,7 +3,7 @@
 // на тебе кратер и значок луны «похоже, отошёл», пока сам не протрёшь. Перекличка шлёт снаряд
 // в каждого: зонд в Офисе, метеорит в Чилле, горящий метеорит в Хаосе.
 
-import { $, $$, S, SEED, achieve, addXP, calmer, emit, esc, h, icon, me, on, people, person, pick, play, reducedMotion, rng, short, toast, wrap } from './core.js';
+import { $, $$, S, SEED, addXP, calmer, emit, esc, h, icon, me, on, people, person, pick, play, reducedMotion, rng, short, spendXP, toast, wrap } from './core.js';
 import { mascotCenter, say } from './mascot.js';
 import { meteorSVG } from './sticker-art.js';
 import { center, gridView, holdGlobe, launchPad, spotOf, stage } from './stage.js';
@@ -16,6 +16,7 @@ const COOLDOWN_MS = 120_000;
 const STORM_WINDOW_MS = 10_000;
 const FREE_METEORS = 3;
 const METEOR_PRICE = 10;
+const FIELD_PRICE = 20;
 const RUB_PX = 360;
 const IDLE_CHECK_MS = 90_000;
 
@@ -158,7 +159,9 @@ function finish(f) {
 function deflect(f) {
   if (f.phase !== 'fly') return;
   const elapsed = performance.now() - f.t0;
+  f.ms = elapsed;
   const parry = elapsed >= PARRY_FROM && !f.rollcall;
+  const at = f.pos ?? f.last;
   f.outcome = parry ? 'parry' : 'deflect';
   f.reticle?.remove();
   f.el.classList.remove('hot');
@@ -166,7 +169,7 @@ function deflect(f) {
   bounce(f, f.outcome);
   play(parry ? 'parry' : 'swat', 'reaction');
   if (f.to === me().id) {
-    if (parry) { addXP(15, 'Парирование'); achieve('parry', 'Парирование'); } else addXP(5, 'Отбил метеорит');
+    if (parry) addXP(15, 'Парирование', at); else addXP(5, 'Метеорит отбит', at);
   }
 }
 
@@ -186,7 +189,7 @@ function bounce(f, outcome) {
     const side = from.x < w / 2 ? -1 : 1;
     f.dest = { x: side < 0 ? -120 : w + 120, y: from.y - 160 - r() * 120 };
   }
-  emit('throw.result', { by: f.by, to: f.to, kind: f.kind, result: f.outcome });
+  emit('throw.result', { by: f.by, to: f.to, kind: f.kind, result: f.outcome, ms: f.ms });
 }
 
 /** Долетел. */
@@ -203,7 +206,7 @@ function land(f) {
   } else if (k === 'star') {
     play('chime', 'reaction');
     burst('star', at, 12);
-    if (f.to === me().id) addXP(2, `Звезда от ${person(f.by).name}`);
+    if (f.to === me().id) addXP(2, `Звезда от ${person(f.by).name}`, at);
   } else if (k === 'salute') {
     play('pop', 'reaction');
     burst('confetti', at, 22);
@@ -211,7 +214,7 @@ function land(f) {
     play('coin', 'reaction');
     burst('crystal', at, 12);
     say(`${short(person(f.by))} дарит ${f.to === me().id ? 'тебе' : person(f.to).name} кристалл на 10 XP!`);
-    if (f.to === me().id) addXP(10, `Кристалл от ${person(f.by).name}`);
+    if (f.to === me().id) addXP(10, `Кристалл от ${person(f.by).name}`, at);
   }
   emit('throw.result', { by: f.by, to: f.to, kind: k, result: 'hit' });
   finish(f);
@@ -219,7 +222,7 @@ function land(f) {
 
 /* ---------- эффекты ---------- */
 const BURST_COLORS = { confetti: ['#C6FF3D', '#FF3DCB', '#32C1FE', '#FFD23F', '#B79CFF'], star: ['#FFD23F', '#FFF3B0'], dust: ['#8A6E5C', '#B49A86', '#5E4A3E'], crystal: ['#B79CFF', '#E5DBFF'] };
-function burst(kind, at, n) {
+export function burst(kind, at, n) {
   if (kind === 'shield') {
     const ring = h(`<div class="sh-fx-shield" style="left:${at.x}px;top:${at.y}px">${icon('shield-check')}</div>`);
     layer.appendChild(ring);
@@ -302,8 +305,7 @@ function canThrow(kind, to) {
   if (KINDS[kind].chaosOnly && S.vibe !== 'chaos') { toast('Кристаллы — только в Хаосе'); return false; }
   if (to === me().id) { toast('В себя кидать нельзя'); return false; }
   if (kind === 'crystal') {
-    if (S.xp < 10) { toast('Кристалл стоит 10 XP — пока не хватает'); return false; }
-    addXP(-10, `Кристалл для ${to === 'mascot' ? 'маскота' : person(to).name}`);
+    if (!spendXP(10, `Кристалл для ${to === 'mascot' ? 'маскота' : person(to).name}`)) return false;
   }
   if (kind === 'meteor' && to !== 'mascot') {
     const key = `${me().id}>${to}`;
@@ -311,7 +313,7 @@ function canThrow(kind, to) {
     if (left > 0) { toast(`В ${person(to).name} уже летел твой метеорит. Следующий — через ${Math.ceil(left)} с`); return false; }
     if (meteorsLeft <= 0) {
       if (S.xp < METEOR_PRICE) { toast(`Метеориты кончились. Ещё — ${METEOR_PRICE} XP`); return false; }
-      addXP(-METEOR_PRICE, 'Метеорит из запаса');
+      spendXP(METEOR_PRICE, 'Метеорит сверх лимита');
     } else meteorsLeft--;
     cooldown.set(key, Date.now());
   }
@@ -343,7 +345,7 @@ function renderTray() {
     <div class="sh-phint">Перетащи на человека — или нажми и выбери цель. Метеорит летит 3 секунды: успеет отбить, если тут.</div>
     <div class="sh-trow">
       <button class="btn" data-rollcall>${icon('radar')}Перекличка</button>
-      <label class="sh-switch"><input type="checkbox" data-field ${field ? 'checked' : ''}/> Силовое поле</label>
+      <label class="sh-switch"><input type="checkbox" data-field ${field ? 'checked' : ''}/> Силовое поле <span class="muted">· ${FIELD_PRICE} XP</span></label>
     </div>`;
   $$('[data-k]', tray).forEach((b) => {
     b.onpointerdown = (e) => startDrag(e, b.dataset.k);
@@ -351,8 +353,8 @@ function renderTray() {
   });
   $('[data-rollcall]', tray).onclick = () => { closeTray(); rollCall(); };
   $('[data-field]', tray).onchange = (e) => {
+    if (e.target.checked && !spendXP(FIELD_PRICE, 'Силовое поле')) { e.target.checked = false; return; }
     field = e.target.checked;
-    if (field && !S.achievements.has('field')) { S.achievements.add('field'); addXP(20, 'Силовое поле'); }
     toast(field ? 'Силовое поле включено: метеориты отскакивают от тебя' : 'Силовое поле выключено');
   };
 }

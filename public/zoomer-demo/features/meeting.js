@@ -8,12 +8,16 @@ import { $, SEED, emit, esc, icon, me, person, rng } from './core.js';
 const SCRIPT = {
   'Что успели': [
     { by: 'katya', text: 'Так, по кругу: кто что успел со вторника?', gist: 'Катя открыла круг: кто что успел' },
+    { by: 'gosha', text: 'Вы меня слышите? У меня что-то с микрофоном', gist: 'У Гоши барахлил микрофон' },
     { by: 'timur', text: 'Я допилил авторизацию, осталось прикрутить сброс пароля', gist: 'Тимур закончил авторизацию, впереди сброс пароля' },
     { by: 'vika', text: 'Дизайн-система собрана, кнопки и инпуты уже в Фигме', gist: 'Вика собрала дизайн-систему: кнопки и инпуты в Фигме' },
     { by: 'artem', text: 'Маскот в скафандре готов, анимации тоже', gist: 'Артём доделал маскота в скафандре' },
     { by: 'roma', text: '{me}, а у тебя было время глянуть макет онбординга?', gist: 'Рома спрашивает тебя про макет онбординга', to: 'me', draft: 'Да, макет посмотрен — два комментария прямо в нём' },
-    { by: 'lena', text: 'Я переписала тексты на лендинге, стало короче вдвое', gist: 'Лена сократила тексты лендинга вдвое' },
+    { by: 'lena', text: 'Я переписала тексты на лендинге, стало короче вдвое. {me}, вычитаешь до завтра?', gist: 'Лена сократила тексты лендинга вдвое и просит тебя вычитать', to: 'me', draft: 'Да, вычитаю сегодня вечером',
+      commitment: { title: 'Вычитать тексты лендинга', assignees: ['me'], due: 'завтра', reward: 10, kind: 'side' } },
     { by: 'dima', text: 'А я весь день чинил сборку, она падала на CI', gist: 'Дима чинил упавшую сборку на CI' },
+    { by: 'dima', text: 'Допишу проверку сборки до завтра, чтобы такое не повторялось', gist: 'Дима допишет проверку сборки',
+      commitment: { title: 'Проверка сборки на CI', assignees: ['dima'], due: 'завтра', reward: 25, kind: 'side' } },
     { by: 'katya', text: 'Окей, по прогрессу норм, двигаемся дальше', gist: 'По прогрессу всё в порядке' },
   ],
   'Демо фичей': [
@@ -23,23 +27,30 @@ const SCRIPT = {
     { by: 'timur', text: 'Черновик сохраняется, вернёшься — продолжишь с того же места', gist: 'Черновик формы сохраняется' },
     { by: 'artem', text: 'Смотрите, маскот теперь летает по интерфейсу в невесомости', gist: 'Артём показал маскота в невесомости' },
     { by: 'sasha', text: 'Вау, а его можно выключить, если мешает?', gist: 'Саша Ким: можно ли выключить маскота? Да, в его меню' },
-    { by: 'gosha', text: '{me}, глянь потом, как глобус на слабых ноутах', gist: 'Гоша просит тебя проверить глобус на слабых ноутбуках', to: 'me', draft: 'Ок, проверю сегодня на старом макбуке и отпишусь' },
+    { by: 'gosha', text: '{me}, глянь потом, как глобус на слабых ноутах', gist: 'Гоша просит тебя проверить глобус на слабых ноутбуках', to: 'me', draft: 'Ок, проверю сегодня на старом макбуке и отпишусь',
+      commitment: { title: 'Проверить глобус на слабых ноутбуках', assignees: ['me'], due: 'завтра', reward: 10, kind: 'side' } },
     { by: 'nika', text: 'Метеориты вместо помидоров — это прям хорошо', gist: 'Нике зашли метеориты вместо помидоров' },
   ],
   'Блокеры': [
     { by: 'katya', text: 'Блокеры. У кого что горит?', gist: 'Обсуждали блокеры' },
     { by: 'dima', text: 'Нужен доступ к продовому логированию, без него как без рук', gist: 'Диме нужен доступ к продовым логам' },
-    { by: 'kirill', text: 'Дам доступ после созвона, напомни в личке', gist: 'Кирилл выдаст Диме доступ после созвона' },
+    { by: 'kirill', text: 'Дам доступ после созвона, напомни в личке', gist: 'Кирилл выдаст Диме доступ после созвона',
+      commitment: { title: 'Выдать Диме доступ к логам', assignees: ['kirill'], due: 'сегодня', reward: 10, kind: 'side' } },
     { by: 'yura', text: 'У меня не сходятся цифры в аналитике, разбираюсь', gist: 'Юра разбирается с цифрами в аналитике' },
     { by: 'lena', text: 'Нам всё ещё не согласовали тексты от юристов', gist: 'Тексты от юристов ещё не согласованы' },
-    { by: 'roma', text: 'Юристов беру на себя, дожму до пятницы', gist: 'Рома дожмёт юристов до пятницы' },
+    { by: 'roma', text: 'Юристов беру на себя, дожму до пятницы', gist: 'Рома дожмёт юристов до пятницы',
+      commitment: { title: 'Согласовать тексты с юристами', assignees: ['roma'], due: 'пт', reward: 50, kind: 'main' } },
   ],
   'Планы до финала': [
     { by: 'katya', text: 'Планы до финала. Что делаем к пятнице?', gist: 'Расписали планы до финала' },
-    { by: 'timur', text: 'Сброс пароля и тесты на форму', gist: 'Тимур: сброс пароля и тесты формы' },
-    { by: 'vika', text: 'Добью тёмную тему и отдам Артёму иконки', gist: 'Вика добьёт тёмную тему и отдаст иконки' },
-    { by: 'polina', text: '{me}, сможешь собрать сценарий демо для жюри?', gist: 'Полина просит тебя собрать сценарий демо для жюри', to: 'me', draft: 'Смогу, соберу черновик к четвергу' },
-    { by: 'artem', text: 'Я запишу видео с маскотом для презентации', gist: 'Артём запишет видео с маскотом' },
+    { by: 'timur', text: 'Сброс пароля и тесты на форму', gist: 'Тимур: сброс пароля и тесты формы',
+      commitment: { title: 'Сброс пароля и тесты формы', assignees: ['timur'], due: 'пт', reward: 50, kind: 'main' } },
+    { by: 'vika', text: 'Добью тёмную тему и отдам Артёму иконки', gist: 'Вика добьёт тёмную тему и отдаст иконки',
+      commitment: { title: 'Тёмная тема и иконки', assignees: ['vika'], due: 'чт', reward: 25, kind: 'side' } },
+    { by: 'polina', text: '{me}, сможешь собрать сценарий демо для жюри?', gist: 'Полина просит тебя собрать сценарий демо для жюри', to: 'me', draft: 'Смогу, соберу черновик к четвергу',
+      commitment: { title: 'Сценарий демо для жюри', assignees: ['me'], due: 'чт', reward: 50, kind: 'main' } },
+    { by: 'artem', text: 'Я запишу видео с маскотом для презентации', gist: 'Артём запишет видео с маскотом',
+      commitment: { title: 'Видео с маскотом', assignees: ['artem'], due: 'пт', reward: 25, kind: 'side' } },
     { by: 'katya', text: 'Супер. Созвон в пятницу в это же время', gist: 'Следующий созвон — в пятницу в это же время' },
   ],
 };
@@ -115,7 +126,9 @@ function nextLine() {
 export function speak() {
   const line = nextLine();
   const found = line && person(line.by);
-  const p = found && !found.muted ? found : null;
+  const p = found ?? null;
+  // По сценарию человеку есть что сказать — он включает микрофон.
+  if (p?.muted) { p.muted = false; renderPeople(); } // eslint-disable-line no-undef
   speakingId = p ? p.id : null; // eslint-disable-line no-undef
   globe?.ringsData(p ? [{ lat: p.lat, lng: p.lng }] : []); // eslint-disable-line no-undef
   document.querySelectorAll('.marker, .person, .tile').forEach((m) => m.classList.toggle('speaking', m.dataset.id === speakingId)); // eslint-disable-line no-undef
@@ -127,7 +140,7 @@ export function speak() {
   }
   const nick = me()?.name || 'ты';
   const text = line.text.replace('{me}', nick);
-  const entry = { t: Date.now(), by: p.id, text, gist: line.gist, topic: line.topic, to: line.to, draft: line.draft, answers: line.answers, offrecord: OFF.on };
+  const entry = { t: Date.now(), by: p.id, text, gist: line.gist, topic: line.topic, to: line.to, draft: line.draft, answers: line.answers, commitment: line.commitment, offrecord: OFF.on };
   transcript.push(entry);
   $('#nowSpeaking').innerHTML = `<div class="bars"><i></i><i></i><i></i></div><b>${esc(p.name)}</b>` +
     (OFF.on ? `<span class="q sh-il">${icon('eye-off')}не для протокола</span>` : `<span class="q">${esc(text)}</span>`);

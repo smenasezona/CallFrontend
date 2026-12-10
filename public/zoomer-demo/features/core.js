@@ -50,23 +50,73 @@ export const S = {
   /** id → { vibe, battery } */
   people: {},
   inRoom: false,
+  /** Баланс тратится; earned только растёт и определяет уровень. */
   xp: 0,
+  earned: 0,
   /** Кто «похоже, отошёл»: на нём кратер от метеорита. */
   afk: new Set(),
   achievements: new Set(),
+  /** Ачивки, проваленные на этой встрече. */
+  failed: new Set(),
 };
 
-/* ---------- XP и ачивки ---------- */
-export function addXP(n, why) {
-  S.xp += n;
-  emit('xp', { n, why, total: S.xp });
-  toast(`${n > 0 ? '+' : ''}${n} XP · ${why}`, { tone: n > 0 ? 'xp' : undefined });
+/* ---------- XP и ачивки: баланс и ачивки живут между прогонами в localStorage ---------- */
+const STORE = 'shmyak-demo-v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null');
+  if (saved) {
+    S.xp = saved.xp ?? 0;
+    S.earned = saved.earned ?? S.xp;
+    S.achievements = new Set(saved.achievements ?? []);
+  }
+} catch { /* приватный режим или битые данные — начинаем с нуля */ }
+const save = () => {
+  try { localStorage.setItem(STORE, JSON.stringify({ xp: S.xp, earned: S.earned, achievements: [...S.achievements] })); } catch { /* без сохранения */ }
+};
+
+export const ACH = {
+  parry: { title: 'Парирование', hint: 'Отбить в последние 0.5 с', icon: 'shield-check' },
+  cat_reflex: { title: 'Кошачья реакция', hint: 'Отбить за 0.5 с после появления прицела', icon: 'zap' },
+  sniper: { title: 'Снайпер', hint: '3 попадания метеоритами за встречу', icon: 'crosshair' },
+  questman: { title: 'Квестоман', hint: 'Принять 2 квеста', icon: 'scroll' },
+  hypeman: { title: 'Хайпмен', hint: 'Отправить 5 звёзд', icon: 'star' },
+  clean_audio: { title: 'Чистый звук', hint: 'Встреча без «вы меня слышите?»', icon: 'mic-off' },
+};
+
+const LEVELS = [0, 50, 150, 300, 500, 800, 1200, 1700];
+export function level(earned = S.earned) {
+  let i = LEVELS.findLastIndex((x) => earned >= x);
+  const from = LEVELS[i];
+  const to = LEVELS[i + 1] ?? from + 600;
+  return { n: i + 1, from, to, pct: Math.min(100, ((earned - from) / (to - from)) * 100) };
 }
-export function achieve(id, title) {
-  if (S.achievements.has(id)) return;
+
+/** at — точка на сцене, где всплывёт «+5 XP»; без неё всплывает у HUD. */
+export function addXP(n, why, at) {
+  S.xp = Math.max(0, S.xp + n);
+  if (n > 0) S.earned += n;
+  save();
+  emit('xp', { n, why, total: S.xp, at });
+}
+/** Трата: баланс не уходит в минус. */
+export function spendXP(n, why, at) {
+  if (S.xp < n) { toast(`Не хватает XP: нужно ${n}, на балансе ${S.xp}`); return false; }
+  addXP(-n, why, at);
+  return true;
+}
+export function achieve(id) {
+  if (S.achievements.has(id) || S.failed.has(id)) return;
   S.achievements.add(id);
-  emit('achievement', { id, title });
-  toast(`${icon('trophy')}Ачивка: ${title}`, { tone: 'win', ms: 4200 });
+  save();
+  emit('achievement', { id, ...ACH[id] });
+}
+export function resetDemo() {
+  S.xp = 0;
+  S.earned = 0;
+  S.achievements.clear();
+  S.failed.clear();
+  try { localStorage.removeItem(STORE); } catch { /* нечего удалять */ }
+  emit('xp.reset', {});
 }
 
 /* ---------- данные демки ---------- */
@@ -118,6 +168,17 @@ const ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
   gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  scroll: '<path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+  'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  circle: '<circle cx="12" cy="12" r="10"/>',
+  hourglass: '<path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
+  skull: '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  'mic-off': '<path d="M12 19v3"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M16.95 16.95A7 7 0 0 1 5 12v-2"/><path d="M18.89 13.23A7 7 0 0 0 19 12v-2"/><path d="m2 2 20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>',
 };
 export const icon = (name, cls = '', color = '') =>
   `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"${color ? ` style="color:${color}"` : ''}>${ICONS[name]}</svg>`;

@@ -5,9 +5,11 @@ import { enterHuh, installHuh } from './huh.js';
 import { enterMascot } from './mascot.js';
 import { installMeeting } from './meeting.js';
 import { enterOffrecord } from './offrecord.js';
+import { enterQuests, installQuests } from './quests.js';
 import { combo, enterStickers, installStickers, spam } from './stickers.js';
 import { checkMe, enterThrows, installThrows, rollCall, stormDemo } from './throws.js';
 import { install as installVibe } from './vibe.js';
+import { enterXP, installXP } from './xp.js';
 
 installVibe();
 installStickers();
@@ -15,6 +17,8 @@ installThrows();
 installMeeting();
 installHuh();
 installAnon();
+installXP();
+installQuests();
 
 wrap('enterRoom', () => {
   enterStickers();
@@ -22,6 +26,8 @@ wrap('enterRoom', () => {
   enterThrows();
   enterHuh();
   enterOffrecord();
+  enterXP();
+  enterQuests();
   mountThrowCard();
   mountAnon();
   mountStickerCard();

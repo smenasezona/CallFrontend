@@ -363,6 +363,7 @@ export function enterMascot() {
 
   on('mascot.say', ({ text }) => say(text));
   on('mascot.wave', () => { state = M.react(state, { type: 'join' }, performance.now(), true); });
+  on('mascot.celebrate', () => { state = M.react(state, { type: 'created' }, performance.now(), reducedMotion()); });
   on('reaction', ({ by }) => { if (by === 'me') state = M.react(state, { type: 'reaction', emoji: '' }, performance.now(), true); });
 
   last = performance.now();
