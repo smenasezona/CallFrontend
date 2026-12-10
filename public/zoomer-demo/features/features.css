@@ -1,0 +1,87 @@
+/* Фичи Шмяка поверх демки. Цвета — только из токенов демки; вайбы перекрашивают те же токены. */
+
+/* ---------- темы вайба (спека 8.2, поверх тёмной темы десктопа mymeet) ---------- */
+:root { --on-accent: #fff; --accent-2: #7d9bff; }
+html[data-vibe="office"] { --radius-lg: 10px; }
+html[data-vibe="chill"] {
+  --app: #15121C; --surface: #1F1B29; --surface-light: #241F30; --surface-subtle: #2A2436;
+  --line: #262031; --line-strong: #3A3249; --text: #F3EEFA; --muted: #A79CB8; --quiet: #8F84A2;
+  --blue: #B79CFF; --blue-hover: #C7B2FF; --blue-tint: rgba(183,156,255,.16);
+  --on-accent: #15121C; --accent-2: #FFB38A; --radius-lg: 20px;
+}
+html[data-vibe="chaos"] {
+  --app: #09090B; --surface: #141416; --surface-light: #18181B; --surface-subtle: #1D1D21;
+  --line: #1D1D21; --line-strong: #2E2E34; --text: #F5F5F5; --muted: #9A9AA0; --quiet: #85858C;
+  --blue: #C6FF3D; --blue-hover: #D4FF6B; --blue-tint: rgba(198,255,61,.14);
+  --on-accent: #09090B; --accent-2: #FF3DCB; --radius-lg: 24px;
+}
+.btn.primary, .ctl.on { color: var(--on-accent); }
+.badge.live { color: var(--blue); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .8s; }
+::view-transition { pointer-events: none; }
+
+/* ---------- тосты ---------- */
+.sh-toasts { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
+.sh-toast { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 8px 14px; max-width: 420px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: sh-in .2s var(--ease-out); transition: opacity .3s, transform .3s; }
+.sh-toast.out { opacity: 0; transform: translateY(-6px); }
+.sh-toast-accent { border-color: var(--blue); }
+@keyframes sh-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+
+/* ---------- вайб-чек на входе ---------- */
+.join-card { width: 900px; }
+.sh-vibes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.sh-vibe { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 4px;
+  background: var(--surface); transition: border-color .15s, background .15s; min-height: 112px; }
+.sh-vibe:hover { background: var(--surface-light); }
+.sh-vibe[aria-checked="true"] { border-color: var(--blue); background: var(--blue-tint); }
+.sh-vibe .e { font-size: 22px; line-height: 1; }
+.sh-vibe b { font-weight: 600; }
+.sh-vibe small { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.sh-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--surface-subtle); border-radius: var(--radius); padding: 2px; margin-bottom: 6px; }
+.sh-seg button { height: 30px; border-radius: 3px; color: var(--muted); font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sh-seg button[aria-checked="true"] { background: var(--line-strong); color: var(--text); }
+.sh-hint { font-size: 12px; color: var(--quiet); margin-bottom: 16px; min-height: 16px; }
+
+/* ---------- раскрытие вайба ---------- */
+.sh-reveal { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); animation: sh-in .25s var(--ease-out); }
+.sh-reveal .modal { width: 560px; }
+.sh-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+.sh-col { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 12px; }
+.sh-col.win { border-color: var(--blue); background: var(--blue-tint); }
+.sh-col .t { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 10px; }
+.sh-col .t span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sh-col .faces { display: flex; flex-wrap: wrap; gap: 4px; }
+.sh-col .ava { width: 24px; height: 24px; font-size: 10px; animation: sh-flip .5s var(--ease-out) backwards; }
+@keyframes sh-flip { from { transform: rotateY(180deg) scale(.6); opacity: 0; } }
+.sh-line { font-size: 15px; font-weight: 600; }
+
+/* ---------- бейджи вайба и батарейки ---------- */
+.sh-badges { display: inline-flex; gap: 2px; font-size: 11px; line-height: 1; }
+.marker .nm .sh-badges { margin-left: 4px; }
+.tile .sh-badges { position: absolute; left: 8px; top: 8px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 4px 6px; border-radius: var(--radius); gap: 4px; font-size: 12px; }
+.person .sh-badges { margin-left: 6px; font-size: 12px; }
+.marker.sh-melting, .tile.sh-melting, .person.sh-melting { animation: sh-melt 1.4s ease-in forwards; }
+@keyframes sh-melt { to { opacity: 0; filter: blur(6px); transform: translate(-50%, -30%) scale(.8); } }
+.tile.sh-melting, .person.sh-melting { animation-name: sh-melt-flat; }
+@keyframes sh-melt-flat { to { opacity: 0; filter: blur(6px); transform: scale(.92); } }
+
+/* ---------- голосование за смену вайба ---------- */
+.sh-ballot { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--surface); border: 1px solid var(--blue);
+  border-radius: var(--radius-lg); padding: 8px 8px 8px 14px; display: flex; gap: 10px; align-items: center; white-space: nowrap; animation: sh-in .2s var(--ease-out); }
+.sh-ballot .bar { width: 80px; height: 4px; background: var(--surface-subtle); border-radius: 2px; overflow: hidden; }
+.sh-ballot .bar i { display: block; height: 100%; background: var(--blue); transition: width .3s; }
+.sh-ballot .btn { height: 28px; padding: 0 10px; }
+.sh-ballot .btn[aria-pressed="true"] { border-color: var(--blue); }
+
+/* ---------- карточки во вкладке «Фичи» ---------- */
+.sh-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sh-row .btn { flex: 1; }
+.sh-kv { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); }
+.sh-kv b { color: var(--text); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-toast, .sh-reveal, .sh-ballot, .sh-col .ava { animation: none; }
+  .marker.sh-melting, .tile.sh-melting, .person.sh-melting { animation: none; opacity: .2; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

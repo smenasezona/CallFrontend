@@ -1,0 +1,154 @@
+// Общее для фич Шмяка в демке: сидированный RNG, шина событий, состояние, тосты, звук.
+// Демка (index.html) — обычный скрипт с глобальными функциями и константами (PEOPLE, myNick,
+// enterRoom…); модули фич читают их по имени и оборачивают, не правя сам index.html.
+
+import { ZZFX } from '../assets/vendor/zzfx.js';
+
+export const SEED = 'zoomer-sync';
+
+/* ---------- RNG: никакого Math.random в фичах, всё воспроизводимо ---------- */
+function hash(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return h >>> 0;
+}
+
+export function rng(seed) {
+  let a = typeof seed === 'number' ? seed >>> 0 : hash(String(seed));
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const pick = (r, items) => items[Math.floor(r() * items.length)];
+
+/* ---------- шина событий ---------- */
+const listeners = new Map();
+export function on(type, fn) {
+  if (!listeners.has(type)) listeners.set(type, new Set());
+  listeners.get(type).add(fn);
+  return () => listeners.get(type).delete(fn);
+}
+export function emit(type, payload = {}) {
+  const event = { type, t: Date.now(), ...payload };
+  log.push(event);
+  (listeners.get(type) || []).forEach((fn) => fn(event));
+  (listeners.get('*') || []).forEach((fn) => fn(event));
+  return event;
+}
+/** Журнал всех событий встречи: итоги, ачивки, пересказ. */
+export const log = [];
+
+/* ---------- состояние встречи ---------- */
+export const S = {
+  vibe: 'chill',
+  /** id → { vibe, battery } */
+  people: {},
+  inRoom: false,
+};
+
+/* ---------- данные демки ---------- */
+export const people = () => PEOPLE; // eslint-disable-line no-undef
+export const me = () => PEOPLE.find((p) => p.me); // eslint-disable-line no-undef
+export const person = (id) => PEOPLE.find((p) => p.id === id); // eslint-disable-line no-undef
+export const bots = () => PEOPLE.filter((p) => !p.me); // eslint-disable-line no-undef
+export const short = (p) => (p.me ? 'Ты' : p.name.split(' ')[0]);
+
+/* ---------- DOM ---------- */
+export const $ = (s, root = document) => root.querySelector(s);
+export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+export function h(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+export const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Оборачивает глобальную функцию демки: after получает её результат и аргументы. */
+export function wrap(name, after) {
+  const original = window[name];
+  window[name] = function (...args) {
+    const result = original.apply(this, args);
+    after(result, ...args);
+    return result;
+  };
+}
+
+/* ---------- тосты ---------- */
+let toastRoot;
+export function toast(text, { ms = 3200, tone } = {}) {
+  if (!toastRoot) {
+    toastRoot = h('<div class="sh-toasts" role="status" aria-live="polite"></div>');
+    document.body.appendChild(toastRoot);
+  }
+  const node = h(`<div class="sh-toast ${tone ? 'sh-toast-' + tone : ''}">${text}</div>`);
+  toastRoot.appendChild(node);
+  setTimeout(() => node.classList.add('out'), ms);
+  setTimeout(() => node.remove(), ms + 300);
+}
+/** Заглушка честно говорит, что это концепт (правило спеки: ни одной мёртвой кнопки). */
+export const stub = (what) => toast(`${what}: в концепте это заглушка`);
+
+/* ---------- звук (ZzFX, без файлов) ---------- */
+// Параметры по порядку ZzFX: volume, randomness, frequency, attack, sustain, release, shape,
+// shapeCurve, slide, deltaSlide, pitchJump, pitchJumpTime, repeatTime, noise, modulation,
+// bitCrush, delay, sustainVolume, decay, tremolo. randomness везде 0 — звук повторяемый.
+const PRESETS = {
+  splat: [1.2, 0, 140, 0.01, 0.04, 0.22, 4, 1.4, -6, 0, 0, 0, 0, 1.4, 0, 0, 0, 0.6, 0.06],
+  whoosh_rise: [0.5, 0, 180, 0.3, 0.3, 0.2, 3, 0, 1.4, 0, 0, 0, 0, 0.2],
+  swat: [0.9, 0, 520, 0, 0.02, 0.12, 4, 1, -24, 0, 0, 0, 0, 2],
+  parry: [1, 0, 1180, 0, 0.03, 0.35, 0, 1, 0, 0, 590, 0.05, 0, 0, 0, 0, 0, 0.6],
+  chime: [0.8, 0, 880, 0, 0.04, 0.3, 0, 1, 0, 0, 440, 0.08, 0, 0, 0, 0, 0, 0.5],
+  pop: [0.9, 0, 320, 0, 0.01, 0.07, 1, 1, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0.5],
+  coin: [0.8, 0, 1675, 0, 0.06, 0.24, 1, 1.82, 0, 0, 837, 0.06],
+  quest_accepted: [0.8, 0, 520, 0, 0.08, 0.28, 1, 1, 0, 0, 260, 0.08, 0.1],
+  fanfare: [0.8, 0, 392, 0.02, 0.3, 0.5, 1, 1, 0, 0, 196, 0.1, 0.15, 0, 0, 0, 0, 0.7],
+  crickets: [0.4, 0, 4100, 0, 0.6, 0.1, 0, 1, 0, 0, 0, 0, 0.07, 0, 28, 0, 0, 0.5],
+  tick: [0.5, 0, 1500, 0, 0, 0.03, 1],
+  whisper_in: [0.35, 0, 700, 0.05, 0.12, 0.18, 4, 1, 6, 0, 0, 0, 0, 0.6],
+  whisper_out: [0.35, 0, 1000, 0.05, 0.12, 0.18, 4, 1, -6, 0, 0, 0, 0, 0.6],
+  vibe_reveal: [0.8, 0, 300, 0.02, 0.35, 0.5, 1, 1, 2, 0, 150, 0.15, 0.15, 0, 0, 0, 0, 0.7],
+  boing: [0.8, 0, 220, 0, 0.05, 0.2, 0, 1, 9, 0, 0, 0, 0, 0, 6],
+  meow: [0.7, 0, 620, 0.02, 0.1, 0.18, 0, 1, -4, 0, 120, 0.05, 0, 0, 3],
+};
+const samples = new Map();
+
+/** Громкость по вайбу (спека 8.4): Офис — только интерфейс на 0.3, Чилл — 0.6, Хаос — 1. */
+export const VOLUME = {
+  office: { reaction: 0, ui: 0.3 },
+  chill: { reaction: 0.6, ui: 0.6 },
+  chaos: { reaction: 1, ui: 1 },
+};
+export const sound = { muted: false, speakingDuck: () => false };
+
+export function play(name, kind = 'ui') {
+  if (sound.muted) return;
+  const vibe = kind === 'reaction' ? personalCeiling() : S.vibe;
+  let volume = VOLUME[vibe][kind];
+  if (kind === 'reaction' && sound.speakingDuck()) volume *= 0.3;
+  if (volume <= 0) return;
+  if (ZZFX.audioContext.state === 'suspended') ZZFX.audioContext.resume();
+  if (!samples.has(name)) samples.set(name, ZZFX.buildSamples(...PRESETS[name]));
+  ZZFX.playSamples([samples.get(name)], volume);
+}
+
+/* ---------- вайбы ---------- */
+export const VIBES = ['office', 'chill', 'chaos'];
+export const VIBE = {
+  office: { name: 'Офис', emoji: '👔' },
+  chill: { name: 'Чилл', emoji: '🧃' },
+  chaos: { name: 'Хаос', emoji: '😈' },
+};
+export const calmer = (a, b) => VIBES.indexOf(a) < VIBES.indexOf(b);
+/** Личный вайб — потолок: если он спокойнее комнаты, у тебя всё по нему. */
+export function personalCeiling(id) {
+  const mine = S.people[id || (me() && me().id)];
+  return mine && calmer(mine.vibe, S.vibe) ? mine.vibe : S.vibe;
+}
