@@ -3,6 +3,7 @@
 
 import { $, $$, SEED, emit, esc, h, me, people, pick, play, reducedMotion, rng, sound, toast } from './core.js';
 import { StickerWorld, aim, loadMatter, STEP_MS } from './physics.js';
+import { center, gridView, holdGlobe, launchPad, planetCircle, rel, spotOf, stage } from './stage.js';
 import { PACKS, isTelegramPackLink, packStickers, sticker, stickerSVG } from './sticker-art.js';
 
 const CIRCLE = 56;
@@ -19,45 +20,6 @@ let frame = 0;
 let last = 0;
 let geoAt = 0;
 const queue = [];
-
-/* ---------- геометрия сцены ---------- */
-const stage = () => $('#stage');
-const gridView = () => !$('#grid').classList.contains('hidden');
-
-function rel(el) {
-  const s = stage().getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  if (!r.width || r.bottom < s.top || r.top > s.bottom) return null;
-  return { x: r.left - s.left, y: r.top - s.top, width: r.width, height: r.height };
-}
-const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
-
-/** Где на экране участник: его маркер на глобусе или плитка в сетке. */
-function spotOf(id) {
-  const el = gridView() ? $(`.tile[data-id="${id}"]`) : $(`.marker[data-id="${id}"] .bubble`);
-  return el && el.offsetParent !== null ? rel(el) : null;
-}
-
-/** Откуда вылетает стикер: снизу сцены, под человеком, — не из глобуса. */
-function launchPad(id) {
-  const spot = spotOf(id);
-  const w = stage().clientWidth;
-  const x = spot ? center(spot).x : w / 2;
-  return { x: Math.max(40, Math.min(w - 40, x)), y: stage().clientHeight - 36 };
-}
-
-/** Круг планеты на экране: проекция шара радиуса 100 из камеры globe.gl. */
-function planetCircle() {
-  const el = stage();
-  const w = el.clientWidth;
-  const hgt = el.clientHeight;
-  if (typeof globe === 'undefined' || !globe) return { x: w / 2, y: hgt / 2, r: Math.min(w, hgt) * 0.3 };
-  const alt = globe.pointOfView().altitude;
-  const fov = (globe.camera().fov * Math.PI) / 180;
-  const d = 100 * (1 + alt);
-  const r = (hgt / 2) * (100 / Math.sqrt(d * d - 100 * 100)) / Math.tan(fov / 2);
-  return { x: w / 2, y: hgt / 2, r };
-}
 
 function refreshGeometry(now) {
   geoAt = now;
@@ -189,6 +151,7 @@ function renderPicker() {
 function startPress(e, id) {
   if (e.button !== 0) return;
   const press = { x: e.clientX, y: e.clientY, dragging: false };
+  holdGlobe(true);
   const move = (ev) => {
     if (!press.dragging && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 8) {
       press.dragging = true;
@@ -202,6 +165,7 @@ function startPress(e, id) {
     removeEventListener('pointerup', up);
     ghost?.remove();
     ghost = null;
+    holdGlobe(false);
     if (press.dragging) { send(id, targetAt(ev.clientX, ev.clientY)); closePicker(); } else send(id);
   };
   addEventListener('pointermove', move);

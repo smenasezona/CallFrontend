@@ -149,6 +149,13 @@ function applyView(rg, s) {
   parts.fx.innerHTML = mark + zzz;
 }
 
+/** Центр маскота в координатах сцены: в него тоже можно кинуть. */
+export function mascotCenter() {
+  const st = $('#stage').getBoundingClientRect();
+  const rc = root.getBoundingClientRect();
+  return { x: rc.left - st.left + rc.width / 2, y: rc.top - st.top + rc.height / 2 };
+}
+
 /* ---------- реплики и сердечки ---------- */
 export function say(text) {
   bubble.textContent = text;

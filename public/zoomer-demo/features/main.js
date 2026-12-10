@@ -2,14 +2,18 @@
 import { $, h, wrap } from './core.js';
 import { enterMascot } from './mascot.js';
 import { combo, enterStickers, installStickers, spam } from './stickers.js';
+import { checkMe, enterThrows, installThrows, rollCall, stormDemo } from './throws.js';
 import { install as installVibe } from './vibe.js';
 
 installVibe();
 installStickers();
+installThrows();
 
 wrap('enterRoom', () => {
   enterStickers();
   enterMascot();
+  enterThrows();
+  mountThrowCard();
   mountStickerCard();
 });
 
@@ -27,5 +31,16 @@ function mountStickerCard() {
       if (fps === null) card.querySelector('[data-spam]').disabled = false;
     });
   };
+  $('#tab-fun').prepend(card);
+}
+
+function mountThrowCard() {
+  const card = h(`<div class="card" id="sh-fun-throws">
+    <h3>Метеориты и «Отбей!» <span class="badge live">live</span></h3>
+    <p>Метеорит летит 3 секунды — это мягкая проверка «ты тут?». Отбей кликом или Space; в последние полсекунды — парирование, рикошет в бросившего. Не отбил — кратер, пока сам не протрёшь.</p>
+    <div class="sh-row"><button class="btn" data-me>Метеорит в меня</button><button class="btn" data-roll>Перекличка</button><button class="btn" data-storm>Метеоритный дождь</button></div></div>`);
+  card.querySelector('[data-me]').onclick = checkMe;
+  card.querySelector('[data-roll]').onclick = rollCall;
+  card.querySelector('[data-storm]').onclick = stormDemo;
   $('#tab-fun').prepend(card);
 }
