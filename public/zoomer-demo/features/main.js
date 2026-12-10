@@ -3,6 +3,7 @@ import { $, h, wrap } from './core.js';
 import { installAnon, mountAnon } from './anon.js';
 import { enterAttention, installAttention, mountBingo, startBet, startPulse } from './attention.js';
 import { enterGames, installGames, lateArrival, playGame } from './games.js';
+import { installRecap } from './recap.js';
 import { enterHuh, installHuh } from './huh.js';
 import { enterMascot } from './mascot.js';
 import { installMeeting } from './meeting.js';
@@ -23,6 +24,7 @@ installXP();
 installQuests();
 installGames();
 installAttention();
+installRecap();
 
 wrap('enterRoom', () => {
   enterStickers();

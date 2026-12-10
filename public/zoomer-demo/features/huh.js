@@ -102,6 +102,7 @@ function fill(typed) {
 }
 
 export function open(opts = {}) {
+  emit('huh.open', {});
   if (!card) {
     card = h('<div class="sh-huh" role="dialog" aria-label="Что прошло мимо"></div>');
     document.body.appendChild(card);

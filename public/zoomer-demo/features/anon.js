@@ -80,7 +80,7 @@ function renderQueue() {
     renderQueue();
   }));
   $$('[data-read]', list).forEach((b) => (b.onclick = () => read(queue.find((x) => x.id === Number(b.dataset.read)))));
-  $$('[data-skip]', list).forEach((b) => (b.onclick = () => { const q = queue.find((x) => x.id === Number(b.dataset.skip)); q.read = true; renderQueue(); }));
+  $$('[data-skip]', list).forEach((b) => (b.onclick = () => { const q = queue.find((x) => x.id === Number(b.dataset.skip)); q.read = true; emit('anon.skip', { id: q.id }); renderQueue(); }));
 }
 
 /* ---------- форма ---------- */

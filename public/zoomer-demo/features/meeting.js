@@ -2,7 +2,7 @@
 // здесь говорящий и реплика идут по сценарию повестки, а каждая реплика ложится в транскрипт —
 // на нём работают «А?», анонимка, «не для протокола» и итоги. Всё вымышлено.
 
-import { $, SEED, emit, esc, icon, me, person, rng } from './core.js';
+import { $, S, SEED, emit, esc, icon, me, person, rng } from './core.js';
 
 /** Реплики по пунктам повестки (AGENDA в демке). gist — суть для пересказа, to: 'me' — вопрос тебе. */
 const SCRIPT = {
@@ -131,7 +131,7 @@ function nextLine() {
   return { ...line, topic };
 }
 
-export const speak = () => voice(nextLine());
+export const speak = () => (S.ended ? null : voice(nextLine()));
 
 /** Реплика вне очереди сценария: например, опоздавший здоровается. */
 export function voice(line) {

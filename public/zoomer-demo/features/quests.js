@@ -24,7 +24,7 @@ const PREV = [
   { title: 'Обновить роадмап', assignees: ['roma'], due: 'пт', reward: 50, status: 'active' },
 ];
 
-const quests = [];
+export const quests = [];
 let next = 1;
 let view = 'main';
 let formOpen = false;
