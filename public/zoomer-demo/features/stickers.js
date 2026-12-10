@@ -1,5 +1,5 @@
 // Реакции-стикеры (спека 6.3): палитра с паками и моком импорта из Telegram, физика в невесомости,
-// звук по вайбу, кулдаун, комбо, боты. Заменяет простую панель эмодзи из демки.
+// звук, кулдаун, комбо, боты. Заменяет простую панель эмодзи из демки.
 
 import { $, $$, SEED, emit, esc, h, me, people, pick, play, reducedMotion, rng, sound, toast } from './core.js';
 import { StickerWorld, aim, loadMatter, STEP_MS } from './physics.js';

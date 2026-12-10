@@ -19,18 +19,16 @@ const label = (x, y, text, size = 15) =>
 
 let meteorSeq = 0;
 /** Метеорит в полёте: хвост и свечение не крутятся, крутится только камень (--spin). Хвост рисуется назад от носа. */
-export function meteorSVG(burning = false) {
+export function meteorSVG() {
   const id = `mt${++meteorSeq}`;
-  const trail = burning
-    ? [['#FFF8E1', 1], ['#FFE08A', 0.95, 0.06], ['#FF9A1F', 0.9, 0.22], ['#E8401C', 0.7, 0.5], ['#7A1408', 0.35, 0.78], ['#3A0A04', 0, 1]]
-    : [['#FFF1D0', 0.95], ['#FFC56B', 0.8, 0.08], ['#E86A1E', 0.55, 0.3], ['#8A2A10', 0.25, 0.65], ['#2A0E06', 0, 1]];
+  const trail = [['#FFF1D0', 0.95], ['#FFC56B', 0.8, 0.08], ['#E86A1E', 0.55, 0.3], ['#8A2A10', 0.25, 0.65], ['#2A0E06', 0, 1]];
   const stops = trail.map(([c, o, at = 0]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`).join('');
-  return `<span class="sh-meteor${burning ? ' burning' : ''}" aria-hidden="true">
+  return `<span class="sh-meteor" aria-hidden="true">
     <svg class="m-trail" viewBox="0 0 400 100" preserveAspectRatio="none">
       <defs>
         <linearGradient id="${id}f" x1="1" x2="0" y1="0" y2="0">${stops}</linearGradient>
         <linearGradient id="${id}s" x1="1" x2="0" y1="0" y2="0"><stop offset="0" stop-color="#9A8F88" stop-opacity=".55"/><stop offset="1" stop-color="#4A4542" stop-opacity="0"/></linearGradient>
-        <filter id="${id}b" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="${burning ? 4 : 3}"/></filter>
+        <filter id="${id}b" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
       </defs>
       <path d="M400 4 C300 14 160 34 0 48 C160 62 300 86 400 96 Z" fill="url(#${id}s)" filter="url(#${id}b)"/>
       <path d="M400 14 C310 22 180 38 30 49 C180 60 310 78 400 86 Z" fill="url(#${id}f)" filter="url(#${id}b)"/>
@@ -57,10 +55,8 @@ export function meteorSVG(burning = false) {
 }
 
 /** Метеорит-значок: для лотка и стикеров, без хвоста-полёта. */
-export function meteorGlyph(burning = false) {
-  const tail = burning
-    ? `<path d="M28 34 Q74 16 120 0 Q100 20 112 22 Q86 40 68 68 Z" fill="${FLAME}" opacity=".92"/><path d="M40 40 Q76 24 106 12 Q84 34 62 58 Z" fill="${FLAME_CORE}"/>`
-    : `<path d="M54 46 L104 10 M58 54 L110 30 M48 40 L90 0" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
+export function meteorGlyph() {
+  const tail = `<path d="M54 46 L104 10 M58 54 L110 30 M48 40 L90 0" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 120 100" aria-hidden="true" style="overflow:visible;width:100%;height:100%">${tail}
     <path d="M18 54 Q14 34 32 26 Q46 16 60 30 Q76 38 70 58 Q66 76 46 78 Q24 78 18 54 Z" fill="${ROCK}" stroke="${ROCK_DARK}" stroke-width="3"/>
     <circle cx="36" cy="42" r="7" fill="${ROCK_DARK}" opacity=".7"/><circle cx="54" cy="60" r="5" fill="${ROCK_DARK}" opacity=".7"/>

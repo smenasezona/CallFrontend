@@ -1,7 +1,7 @@
 // Итоги встречи и вертикальный пересказ (спека 6.14–6.15). Всё собирается из журнала этого прогона:
 // событий `log` и транскрипта; реплики не для протокола и стёртые задним числом в пересказ не попадают.
 
-import { $, $$, ACH, S, VIBE, addXP, emit, esc, h, icon, level, log, me, people, person, reducedMotion, short, stub } from './core.js';
+import { $, $$, ACH, S, addXP, emit, esc, h, icon, level, log, me, people, person, reducedMotion, short, stub } from './core.js';
 import { cloverSVG } from './clover.js';
 import { startedAt, transcript } from './meeting.js';
 import { complete, quests } from './quests.js';
@@ -57,8 +57,6 @@ export function recap(format) {
     intro = 'Самое смешное за встречу';
     const scored = lines.map((l) => ({ l, score: reactionsNear(l.t).length + (FUNNY.test(l.text) ? 3 : 0) })).filter((x) => x.score > 0);
     body = scored.sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.l).sort((a, b) => a.t - b.t).map(lineClip);
-    const storm = events('storm')[0];
-    if (storm) body.push(mascotClip(`${at(storm.t)} — метеоритный шторм. Тема явно затянулась`));
     if (S.failed.has('clean_audio')) body.push(mascotClip('Ачивка «Чистый звук» провалена в первую же минуту'));
   } else {
     intro = decided.length
@@ -170,14 +168,10 @@ function mountPlayer(root) {
 }
 
 /* ---------- карточки итогов ---------- */
-function vibeCard(end) {
+function rhythmCard(end) {
   const start = startedAt();
   const span = Math.max(1, end - start);
   const x = (t) => ((Math.min(end, Math.max(start, t)) - start) / span) * 600;
-  const sets = events('vibe.set');
-  let cur = sets.find((e) => e.t <= start)?.vibe ?? sets[0]?.vibe ?? S.vibe;
-  const cuts = [{ t: start, vibe: cur }, ...sets.filter((e) => e.t > start).map((e) => ({ t: e.t, vibe: e.vibe }))];
-  const segs = cuts.map((c, n) => ({ ...c, until: cuts[n + 1]?.t ?? end }));
   const gaps = [];
   events('offrecord.on').forEach((e) => gaps.push([e.t, log.find((o) => o.type === 'offrecord.off' && o.t > e.t)?.t ?? end]));
   events('offrecord.retro').forEach((e) => gaps.push([e.t - e.seconds * 1000, e.t]));
@@ -186,16 +180,13 @@ function vibeCard(end) {
   events('reaction').forEach((e) => { if (e.t >= start && e.t <= end) bins[Math.min(BINS - 1, Math.floor(((e.t - start) / span) * BINS))]++; });
   const peak = Math.max(1, ...bins);
   const pts = bins.map((n, k) => `${((k + 0.5) / BINS) * 600},${56 - (n / peak) * 40}`).join(' ');
-  const used = [...new Set(segs.map((s) => s.vibe))];
-  return `<div class="card sh-rcard sh-rvibe"><h3>Вайб встречи</h3>
-    <svg viewBox="0 0 600 60" preserveAspectRatio="none" role="img" aria-label="Вайб по времени и плотность реакций">
-      ${segs.map((s) => `<rect x="${x(s.t)}" y="8" width="${Math.max(1, x(s.until) - x(s.t))}" height="48" rx="4" fill="${VIBE[s.vibe].color}" opacity=".35"/>`).join('')}
+  return `<div class="card sh-rcard sh-rvibe"><h3>Ритм встречи</h3>
+    <svg viewBox="0 0 600 60" preserveAspectRatio="none" role="img" aria-label="Плотность реакций по времени">
       ${gaps.map(([a, b]) => `<rect x="${x(a)}" y="4" width="${Math.max(3, x(b) - x(a))}" height="56" fill="#6b6b6b" opacity=".85"/>`).join('')}
       <polyline points="0,56 ${pts} 600,56" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
     </svg>
     <div class="sh-raxis"><span>0:00</span><span>${at(end)}</span></div>
-    <div class="sh-rlegend">${used.map((v) => `<span><i style="background:${VIBE[v].color}"></i>${VIBE[v].name}</span>`).join('')}
-      <span><i class="line"></i>реакции · ${events('reaction').length}</span>${gaps.length ? `<span><i style="background:#6b6b6b"></i>не для протокола</span>` : ''}</div></div>`;
+    <div class="sh-rlegend"><span><i class="line"></i>реакции · ${events('reaction').length}</span>${gaps.length ? `<span><i style="background:#6b6b6b"></i>не для протокола</span>` : ''}</div></div>`;
 }
 
 function questsCard() {
@@ -223,7 +214,7 @@ function xpCard() {
       ${!ach.length && !S.failed.size ? '<span class="muted">Ачивок на этой встрече нет</span>' : ''}</div></div>`;
 }
 
-const KIND = { meteor: ['метеорит', 'метеорита', 'метеоритов'], star: ['звезда', 'звезды', 'звёзд'], crystal: ['кристалл', 'кристалла', 'кристаллов'] };
+const KIND = { meteor: ['метеорит', 'метеорита', 'метеоритов'], star: ['звезда', 'звезды', 'звёзд'] };
 function moments() {
   const out = [];
   const throws = events('throw').filter((e) => !e.rollcall);
@@ -234,7 +225,6 @@ function moments() {
   });
   groups.forEach((g) => out.push({ t: g.t, icon: g.kind === 'meteor' ? 'crosshair' : 'star', text: `${g.n} ${plural(g.n, KIND[g.kind] ?? KIND.meteor)} в ${g.to === me().id ? 'тебя' : nameOf(g.to)}` }));
   events('rollcall').forEach((e) => out.push({ t: e.t, icon: 'users', text: `перекличка: ${e.present} из ${e.total}` }));
-  events('storm').forEach((e) => out.push({ t: e.t, icon: 'zap', text: 'метеоритный шторм' }));
   const huh = events('huh.open');
   if (huh.length) out.push({ t: huh[0].t, icon: 'rotate-ccw', text: `«А?» — ${huh.length} ${plural(huh.length, ['раз', 'раза', 'раз'])} за встречу` });
   events('catchup.open').forEach((e) => out.push({ t: e.t, icon: 'hourglass', text: 'показали, что было без тебя' }));
@@ -313,9 +303,9 @@ export function showResults() {
   const end = Date.now();
   emit('meeting.end', { at: since(end) });
   $('.sh-results')?.remove();
-  const root = h(`<div class="sh-results sh-sub-${S.vibe}" role="dialog" aria-label="Итоги встречи">
+  const root = h(`<div class="sh-results" role="dialog" aria-label="Итоги встречи">
     <header class="sh-rhead"><div><h2>Синк по хакатону · итоги</h2>
-      <div class="muted">${at(end)} · ${people().length} ${plural(people().length, ['участник', 'участника', 'участников'])} · вайб ${VIBE[S.vibe].name}</div></div>
+      <div class="muted">${at(end)} · ${people().length} ${plural(people().length, ['участник', 'участника', 'участников'])}</div></div>
       <div class="sh-row"><button class="btn" data-replay>${icon('rotate-ccw')}Пересмотреть встречу</button>
         <button class="btn" data-free>Свободный режим</button><button class="btn primary" data-share>Поделиться</button></div></header>
     <div class="sh-rbody">
@@ -325,7 +315,7 @@ export function showResults() {
           <button class="sh-tap prev" data-prev aria-label="Предыдущий клип"></button><button class="sh-tap next" data-next aria-label="Следующий клип"></button></div>
         <div class="sh-pctl"><button class="sh-pbtn" data-play></button><span data-time>0:00</span><button class="btn" data-dl>${icon('download')}Скачать</button></div>
       </section>
-      <section class="sh-rcards">${vibeCard(end)}${timeCard(end)}${questsCard()}${xpCard()}${momentsCard()}${anonCard()}${betsCard()}</section>
+      <section class="sh-rcards">${rhythmCard(end)}${timeCard(end)}${questsCard()}${xpCard()}${momentsCard()}${anonCard()}${betsCard()}</section>
     </div></div>`);
   document.body.appendChild(root);
   stopPlayer = mountPlayer(root);

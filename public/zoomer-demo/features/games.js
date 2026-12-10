@@ -290,7 +290,7 @@ function arrive() {
   const at = t();
   PEOPLE.push(late); // eslint-disable-line no-undef
   carpets[late.id] = 55; // eslint-disable-line no-undef
-  S.people[late.id] = { vibe: 'chill', battery: 'mid' };
+  S.people[late.id] = { battery: 'mid' };
   globe.htmlElementsData([...PEOPLE]); // eslint-disable-line no-undef
   refreshMarkerState(); // eslint-disable-line no-undef
   renderPeople(); // eslint-disable-line no-undef

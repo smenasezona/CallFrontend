@@ -51,16 +51,16 @@ function checkBingo(l) {
   });
   if (!fresh.length) return;
   emit('bingo.mark', { cells: fresh.map((i) => card[i].id), by: l.by });
-  const bingoOn = S.vibe !== 'office';
   LINES.forEach((line, n) => {
     if (done.has(n) || !line.every((i) => marks.has(i))) return;
     done.add(n);
     emit('bingo.line', { n });
-    if (bingoOn) { addXP(LINE_XP, 'Линия в бинго'); say('Бинго! Линия собрана'); }
+    addXP(LINE_XP, 'Линия в бинго');
+    say('Бинго! Линия собрана');
   });
   if (marks.size === card.length && !done.has('full')) {
     done.add('full');
-    if (bingoOn) addXP(FULL_XP, 'Вся карточка бинго');
+    addXP(FULL_XP, 'Вся карточка бинго');
   }
   renderBingo(fresh);
 }
@@ -68,10 +68,6 @@ function checkBingo(l) {
 function renderBingo(fresh = []) {
   const box = $('#sh-fun-bingo');
   if (!box) return;
-  if (S.vibe === 'office') {
-    box.innerHTML = '<h3>Бинго созвона</h3><p class="hint">В Офисе бинго выключено — переключи вайб на Чилл или Хаос.</p>';
-    return;
-  }
   const lineCells = new Set([...done].filter((n) => n !== 'full').flatMap((n) => LINES[n]));
   box.innerHTML = `<h3>Бинго созвона <span class="badge live">live</span></h3>
     <div class="hint">Клетки отмечаются сами, когда фразу говорят вслух. Линия — +${LINE_XP} XP, вся карточка — +${FULL_XP} XP.</div>
@@ -246,7 +242,6 @@ export function enterAttention() {
 
 export function installAttention() {
   on('line', checkBingo);
-  on('vibe.set', () => renderBingo());
   on('join', () => setTimeout(() => { if (!bet) startBet(); }, BET_AFTER_JOIN_MS));
   wrap('agendaTick', watchBet);
 }

@@ -46,8 +46,7 @@ export const log = [];
 
 /* ---------- состояние встречи ---------- */
 export const S = {
-  vibe: 'chill',
-  /** id → { vibe, battery } */
+  /** id → { battery } */
   people: {},
   inRoom: false,
   /** Баланс тратится; earned только растёт и определяет уровень. */
@@ -227,25 +226,19 @@ const PRESETS = {
   tick: [0.5, 0, 1500, 0, 0, 0.03, 1],
   whisper_in: [0.35, 0, 700, 0.05, 0.12, 0.18, 4, 1, 6, 0, 0, 0, 0, 0.6],
   whisper_out: [0.35, 0, 1000, 0.05, 0.12, 0.18, 4, 1, -6, 0, 0, 0, 0, 0.6],
-  vibe_reveal: [0.8, 0, 300, 0.02, 0.35, 0.5, 1, 1, 2, 0, 150, 0.15, 0.15, 0, 0, 0, 0, 0.7],
   boing: [0.8, 0, 220, 0, 0.05, 0.2, 0, 1, 9, 0, 0, 0, 0, 0, 6],
   meow: [0.7, 0, 620, 0.02, 0.1, 0.18, 0, 1, -4, 0, 120, 0.05, 0, 0, 3],
 };
 const samples = new Map();
 
-/** Громкость по вайбу (спека 8.4): Офис — только интерфейс на 0.3, Чилл — 0.6, Хаос — 1. */
-export const VOLUME = {
-  office: { reaction: 0, ui: 0.3 },
-  chill: { reaction: 0.6, ui: 0.6 },
-  chaos: { reaction: 1, ui: 1 },
-};
+/** Громкость реакций и интерфейса (спека 8.4, уровень Чилла). */
+export const VOLUME = { reaction: 0.6, ui: 0.6 };
 // Звуки пока выключены: включить — muted: false.
 export const sound = { muted: true, speakingDuck: () => false };
 
 export function play(name, kind = 'ui') {
   if (sound.muted) return;
-  const vibe = kind === 'reaction' ? personalCeiling() : S.vibe;
-  let volume = VOLUME[vibe][kind];
+  let volume = VOLUME[kind];
   if (kind === 'reaction' && sound.speakingDuck()) volume *= 0.3;
   if (volume <= 0) return;
   if (ZZFX.audioContext.state === 'suspended') ZZFX.audioContext.resume();
@@ -253,18 +246,3 @@ export function play(name, kind = 'ui') {
   ZZFX.playSamples([samples.get(name)], volume);
 }
 
-/* ---------- вайбы ---------- */
-export const VIBES = ['office', 'chill', 'chaos'];
-export const VIBE = {
-  office: { name: 'Офис', icon: 'briefcase', color: '#4C8DFF' },
-  chill: { name: 'Чилл', icon: 'coffee', color: '#6CB4FF' },
-  chaos: { name: 'Хаос', icon: 'flame', color: '#C6FF3D' },
-};
-/** Иконка вайба его цветом (эмодзи в интерфейсе нет — только в реакциях). */
-export const vibeIcon = (v, cls = '') => icon(VIBE[v].icon, cls, VIBE[v].color);
-export const calmer = (a, b) => VIBES.indexOf(a) < VIBES.indexOf(b);
-/** Личный вайб — потолок: если он спокойнее комнаты, у тебя всё по нему. */
-export function personalCeiling(id) {
-  const mine = S.people[id || (me() && me().id)];
-  return mine && calmer(mine.vibe, S.vibe) ? mine.vibe : S.vibe;
-}

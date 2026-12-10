@@ -100,7 +100,7 @@ function track() {
     const mine = e.to === me().id;
     if (mine && e.result === 'parry') achieve('parry');
     if (mine && (e.result === 'parry' || e.result === 'deflect') && e.ms < CAT_MS) achieve('cat_reflex');
-    if (e.by === me().id && e.result === 'hit' && ['meteor', 'burning', 'probe'].includes(e.kind)) {
+    if (e.by === me().id && e.result === 'hit' && e.kind === 'meteor') {
       if (++count.hits >= SNIPER_HITS) achieve('sniper');
     }
   });
