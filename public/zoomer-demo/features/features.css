@@ -127,6 +127,48 @@ body:has(#screen:not(.hidden)) .sh-toasts { top: auto; bottom: 132px; flex-direc
 .sh-throws { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .sh-proj { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 3px 8px rgba(0,0,0,.5)); }
 .sh-proj.hot { pointer-events: auto; cursor: pointer; padding: 14px; margin: -14px; box-sizing: content-box; }
+
+/* метеорит: хвост и свечение смотрят назад по скорости, крутится только камень */
+.sh-proj.meteor { filter: none; }
+.sh-meteor { position: relative; display: block; width: 100%; height: 100%; }
+.sh-meteor .m-trail { position: absolute; right: 50%; top: 50%; width: 460%; height: 100%; overflow: visible;
+  transform-origin: 100% 50%; transform: translateY(-50%); animation: m-flicker .09s steps(2) infinite alternate; }
+.sh-meteor.burning .m-trail { width: 640%; height: 135%; }
+.sh-meteor .m-glow { position: absolute; left: -16%; right: -40%; top: -28%; bottom: -28%;
+  background: radial-gradient(closest-side at 60% 50%, rgba(255,236,196,.7), rgba(255,140,40,.3) 50%, rgba(255,80,10,0)); }
+.sh-meteor.burning .m-glow { left: -24%; right: -60%; top: -45%; bottom: -45%;
+  background: radial-gradient(closest-side at 60% 50%, rgba(255,240,205,.85), rgba(255,130,30,.45) 45%, rgba(255,70,10,0)); }
+.sh-meteor .m-heat { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
+.sh-meteor:not(.burning) .m-heat { opacity: .85; }
+.sh-meteor .m-rock { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(var(--spin, 0deg)); will-change: transform; }
+@keyframes m-flicker { from { transform: translateY(-50%) scale(1, .9); } to { transform: translateY(-50%) scale(1.06, 1.08); } }
+.sh-proj.meteor.hot .m-glow { animation: m-threat .5s ease-in-out infinite alternate; }
+@keyframes m-threat { to { transform: scale(1.18); } }
+
+.sh-spark { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--c); pointer-events: none;
+  animation: sh-spark .65s ease-out forwards; }
+@keyframes sh-spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+.sh-bit.ember { border-radius: 50%; width: 5px; height: 5px; }
+
+.sh-impact { position: absolute; width: 0; height: 0; pointer-events: none; }
+.sh-impact i { position: absolute; border-radius: 50%; }
+.sh-impact .flash { width: 120px; height: 120px; left: -60px; top: -60px;
+  background: radial-gradient(circle, rgba(255,248,225,.95) 0, rgba(255,170,60,.7) 30%, rgba(255,80,10,0) 70%); animation: sh-flash .35s ease-out forwards; }
+.sh-impact .wave { width: 40px; height: 40px; left: -20px; top: -20px; border: 3px solid rgba(255,190,120,.8); animation: sh-wave .6s cubic-bezier(.2,.7,.3,1) forwards; }
+.sh-impact.big .flash { width: 180px; height: 180px; left: -90px; top: -90px; }
+.sh-impact.big .wave { border-width: 4px; }
+@keyframes sh-flash { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
+@keyframes sh-wave { to { transform: scale(4.5); opacity: 0; border-width: 1px; } }
+.sh-impact.big .wave { animation-name: sh-wave-big; }
+@keyframes sh-wave-big { to { transform: scale(6.5); opacity: 0; border-width: 1px; } }
+
+.sh-shake { animation: sh-shake .35s linear; }
+.sh-shake-big { animation: sh-shake-big .45s linear; }
+@keyframes sh-shake { 20% { transform: translate(-3px, 2px); } 40% { transform: translate(3px, -2px); } 60% { transform: translate(-2px, -1px); } 80% { transform: translate(1px, 1px); } }
+@keyframes sh-shake-big { 10% { transform: translate(-7px, 4px); } 25% { transform: translate(6px, -5px); } 40% { transform: translate(-5px, -3px); } 55% { transform: translate(4px, 4px); } 70% { transform: translate(-2px, 2px); } 85% { transform: translate(1px, -1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .sh-meteor .m-trail, .sh-proj.meteor.hot .m-glow, .sh-spark, .sh-shake, .sh-shake-big { animation: none; }
+}
 .sh-reticle { position: absolute; left: 0; top: 0; width: 0; height: 0; --p: 0; }
 .sh-reticle i { position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; border-radius: 50%;
   background: conic-gradient(var(--blue) calc(var(--p) * 360deg), transparent 0);

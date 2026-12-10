@@ -9,16 +9,55 @@ const TEAR = '#7FD3FF';
 const HEART = '#FF5C8A';
 const FLAME = '#FF8A00';
 const FLAME_CORE = '#FFD23F';
-const ROCK = '#8A6E5C';
-const ROCK_DARK = '#5E4A3E';
+const ROCK = '#4A403A';
+const ROCK_DARK = '#1E1916';
 
 const heart = (x, y, s = 1) =>
   `<path transform="translate(${x} ${y}) scale(${s})" d="M0 3 C-6 -3 -3 -8 0 -4 C3 -8 6 -3 0 3 Z" fill="${HEART}" stroke="${WHITE}" stroke-width=".8"/>`;
 const label = (x, y, text, size = 15) =>
   `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="${size}" fill="${WHITE}" stroke="${INK}" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${text}</text>`;
 
-/** Метеорит: каменный, с кратерами; горящий — с хвостом пламени. */
+let meteorSeq = 0;
+/** Метеорит в полёте: хвост и свечение не крутятся, крутится только камень (--spin). Хвост рисуется назад от носа. */
 export function meteorSVG(burning = false) {
+  const id = `mt${++meteorSeq}`;
+  const trail = burning
+    ? [['#FFF8E1', 1], ['#FFE08A', 0.95, 0.06], ['#FF9A1F', 0.9, 0.22], ['#E8401C', 0.7, 0.5], ['#7A1408', 0.35, 0.78], ['#3A0A04', 0, 1]]
+    : [['#FFF1D0', 0.95], ['#FFC56B', 0.8, 0.08], ['#E86A1E', 0.55, 0.3], ['#8A2A10', 0.25, 0.65], ['#2A0E06', 0, 1]];
+  const stops = trail.map(([c, o, at = 0]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`).join('');
+  return `<span class="sh-meteor${burning ? ' burning' : ''}" aria-hidden="true">
+    <svg class="m-trail" viewBox="0 0 400 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="${id}f" x1="1" x2="0" y1="0" y2="0">${stops}</linearGradient>
+        <linearGradient id="${id}s" x1="1" x2="0" y1="0" y2="0"><stop offset="0" stop-color="#9A8F88" stop-opacity=".55"/><stop offset="1" stop-color="#4A4542" stop-opacity="0"/></linearGradient>
+        <filter id="${id}b" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="${burning ? 4 : 3}"/></filter>
+      </defs>
+      <path d="M400 4 C300 14 160 34 0 48 C160 62 300 86 400 96 Z" fill="url(#${id}s)" filter="url(#${id}b)"/>
+      <path d="M400 14 C310 22 180 38 30 49 C180 60 310 78 400 86 Z" fill="url(#${id}f)" filter="url(#${id}b)"/>
+      <path d="M400 30 C330 36 240 44 120 50 C240 56 330 64 400 70 Z" fill="#FFF6DD" opacity=".9" filter="url(#${id}b)"/>
+    </svg>
+    <span class="m-glow"></span>
+    <svg class="m-rock" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="${id}r" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#7A6C62"/><stop offset=".5" stop-color="#40362F"/><stop offset="1" stop-color="#161210"/></radialGradient>
+      </defs>
+      <path d="M48 5 L63 8 L72 15 L86 20 L93 35 L95 51 L89 63 L84 78 L70 88 L56 95 L41 93 L27 88 L16 76 L7 62 L5 46 L11 31 L20 19 L33 10 Z" fill="url(#${id}r)" stroke="#0E0B09" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 58 L16 60 L19 68 M84 22 L80 31" fill="none" stroke="#0E0B09" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      <ellipse cx="33" cy="64" rx="8" ry="6.5" fill="#211A16"/><path d="M25.5 62 A8 6.5 0 0 1 40 60" fill="none" stroke="#8C7D72" stroke-width="1.3" opacity=".55"/>
+      <ellipse cx="66" cy="30" rx="4.5" ry="4" fill="#211A16"/>
+      <path d="M50 20 L58 24 L54 30 Z M70 70 L78 72 L73 78 Z" fill="#2A221D"/>
+    </svg>
+    <svg class="m-heat" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="${id}h" cx="1.02" cy=".5" r=".58"><stop offset="0" stop-color="#FFEFC2" stop-opacity=".95"/><stop offset=".3" stop-color="#FF8A1F" stop-opacity=".6"/><stop offset=".7" stop-color="#FF4A00" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="42" fill="url(#${id}h)"/>
+    </svg>
+  </span>`;
+}
+
+/** Метеорит-значок: для лотка и стикеров, без хвоста-полёта. */
+export function meteorGlyph(burning = false) {
   const tail = burning
     ? `<path d="M28 34 Q74 16 120 0 Q100 20 112 22 Q86 40 68 68 Z" fill="${FLAME}" opacity=".92"/><path d="M40 40 Q76 24 106 12 Q84 34 62 58 Z" fill="${FLAME_CORE}"/>`
     : `<path d="M54 46 L104 10 M58 54 L110 30 M48 40 L90 0" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
@@ -34,7 +73,7 @@ const CLOVER = {
   cry: ['плачу', '😭', 'tick', { eyes: 'closed', mouth: 'o', armL: -25, armR: -25 },
     { front: `<g fill="${TEAR}">${[[36, 58, 4], [64, 58, 4], [28, 70, 3], [72, 72, 3], [40, 80, 2.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>` }],
   meteor: ['держи метеорит', '☄️', 'whoosh_rise', { mouth: 'smile', armR: 130, lookX: 0.6 },
-    { front: `<g transform="translate(84 -18) scale(.42)">${meteorSVG().replace(/<\/?svg[^>]*>/g, '')}</g>` }],
+    { front: `<g transform="translate(84 -18) scale(.42)">${meteorGlyph().replace(/<\/?svg[^>]*>/g, '')}</g>` }],
   love: ['сердечки', '🥰', 'chime', { eyes: 'happy', mouth: 'smile', blush: true, armL: 60, armR: 60 },
     { back: heart(4, 4, 1.6) + heart(96, 0, 1.9) + heart(104, 40, 1.2) }],
   la: ['ля', '😮', 'pop', { eyes: 'wide', mouth: 'o', armL: 95, armR: 95 },

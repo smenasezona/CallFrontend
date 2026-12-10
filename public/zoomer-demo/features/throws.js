@@ -5,7 +5,7 @@
 
 import { $, $$, S, SEED, addXP, calmer, emit, esc, h, icon, me, on, people, person, pick, play, reducedMotion, rng, short, spendXP, toast, wrap } from './core.js';
 import { say } from './announce.js';
-import { meteorSVG } from './sticker-art.js';
+import { meteorGlyph, meteorSVG } from './sticker-art.js';
 import { center, gridView, holdGlobe, launchPad, spotOf, stage } from './stage.js';
 
 const SLOW_MS = 3000;
@@ -31,8 +31,8 @@ const crystalSVG = () => `<svg viewBox="-10 -12 20 24" aria-hidden="true" style=
   <path d="M0 -11 L8 -3 L0 11 L-8 -3 Z" fill="#B79CFF" stroke="#E5DBFF" stroke-width="1"/><path d="M-8 -3 H8 M0 -11 L-3 -3 L0 11 L3 -3 Z" fill="none" stroke="#E5DBFF" stroke-width=".8"/></svg>`;
 
 const KINDS = {
-  meteor: { name: 'Метеорит', hint: '«душно», «не согласен»', ms: SLOW_MS, slow: true, art: () => meteorSVG(false), size: 46 },
-  burning: { name: 'Горящий метеорит', ms: SLOW_MS, slow: true, art: () => meteorSVG(true), size: 52 },
+  meteor: { name: 'Метеорит', hint: '«душно», «не согласен»', ms: SLOW_MS, slow: true, art: () => meteorSVG(false), tray: () => meteorGlyph(false), size: 46, meteor: true },
+  burning: { name: 'Горящий метеорит', ms: SLOW_MS, slow: true, art: () => meteorSVG(true), tray: () => meteorGlyph(true), size: 52, meteor: true },
   probe: { name: 'Зонд', ms: SLOW_MS, slow: true, art: probeSVG, size: 46 },
   star: { name: 'Звезда', hint: 'уважение, +2 XP', ms: FAST_MS, art: starSVG, size: 30 },
   salute: { name: 'Салют', hint: 'праздник', ms: FAST_MS, art: saluteSVG, size: 22 },
@@ -75,7 +75,7 @@ const shielded = (to) => (to === me().id && field) || (S.people[to] && calmer(S.
 export function throwAt(kind, by, to, { rollcall = false } = {}) {
   const k = KINDS[kind];
   const from = launchPad(by);
-  const el = h(`<div class="sh-proj ${k.slow ? 'slow' : ''}" style="width:${k.size}px;height:${k.size}px">${k.art()}</div>`);
+  const el = h(`<div class="sh-proj ${k.slow ? 'slow' : ''} ${k.meteor ? 'meteor' : ''}" style="width:${k.size}px;height:${k.size}px">${k.art()}</div>`);
   layer.appendChild(el);
   const f = { kind, by, to, rollcall, el, t0: performance.now(), dur: k.ms, from, last: targetPos(to) ?? { x: from.x, y: 80 }, phase: 'fly' };
   const isMe = to === me().id;
@@ -106,9 +106,33 @@ function bringIntoView(id) {
   globe.pointOfView({ lat: p.lat, lng: p.lng, altitude: globe.pointOfView().altitude }, 700);
 }
 
-function place(f, x, y, spin) {
-  f.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${spin}deg)`;
+function place(f, x, y, spin, grow = 1) {
+  if (KINDS[f.kind].meteor) {
+    // Хвост всегда за камнем: поворачиваем по скорости, а крутится только сам камень.
+    const prev = f.pos ?? f.from;
+    if (Math.hypot(x - prev.x, y - prev.y) > 0.5) f.heading = Math.atan2(y - prev.y, x - prev.x) * (180 / Math.PI);
+    f.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${f.heading ?? 0}deg) scale(${grow})`;
+    f.el.style.setProperty('--spin', `${spin}deg`);
+    if (f.phase === 'fly') sparks(f, x, y);
+  } else {
+    f.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${spin}deg)`;
+  }
   f.pos = { x, y };
+}
+
+const SPARK_COLORS = ['#FFF1C2', '#FFD23F', '#FF9A1F', '#FF5A1A'];
+/** Искры отрываются от камня и гаснут позади. На перекличке снарядов много — искр от каждого меньше. */
+function sparks(f, x, y) {
+  if (reducedMotion()) return;
+  const now = performance.now();
+  const every = (f.kind === 'burning' ? 28 : 55) * Math.max(1, flights.size / 3);
+  if (now - (f.sparkAt ?? 0) < every) return;
+  f.sparkAt = now;
+  const back = ((f.heading ?? 0) + 180 + (r() - 0.5) * 50) * (Math.PI / 180);
+  const d = 30 + r() * 50;
+  const s = h(`<i class="sh-spark" style="left:${x + (r() - 0.5) * 10}px;top:${y + (r() - 0.5) * 10}px;--dx:${Math.cos(back) * d}px;--dy:${Math.sin(back) * d + 14}px;--c:${pick(r, SPARK_COLORS)}"></i>`);
+  layer.appendChild(s);
+  setTimeout(() => s.remove(), 700);
 }
 
 function tick(now) {
@@ -124,7 +148,9 @@ function tick(now) {
       const e = KINDS[f.kind].slow ? t * t * (0.6 + 0.4 * t) + 0.4 * t * (1 - t) : t;
       const x = f.from.x + (f.last.x - f.from.x) * e;
       const y = f.from.y + (f.last.y - f.from.y) * e - arc;
-      place(f, x, y, reducedMotion() ? 0 : elapsed * 0.25);
+      // Метеорит растёт к концу полёта: кажется, что летит прямо в тебя.
+      f.grow = KINDS[f.kind].meteor && !reducedMotion() ? 0.7 + 0.6 * e : 1;
+      place(f, x, y, reducedMotion() ? 0 : elapsed * 0.25, f.grow);
       if (f.reticle) {
         f.reticle.style.transform = `translate3d(${f.last.x}px, ${f.last.y}px, 0)`;
         f.reticle.style.setProperty('--p', String(t));
@@ -136,7 +162,7 @@ function tick(now) {
     } else {
       const e = 1 - (1 - t) ** 2;
       const to = f.chase ? targetPos(f.chase) ?? f.dest : f.dest;
-      place(f, f.start.x + (to.x - f.start.x) * e, f.start.y + (to.y - f.start.y) * e - 60 * 4 * t * (1 - t), elapsed * 0.6);
+      place(f, f.start.x + (to.x - f.start.x) * e, f.start.y + (to.y - f.start.y) * e - 60 * 4 * t * (1 - t), elapsed * 0.6, f.grow ?? 1);
       if (t >= 1) {
         if (f.phase === 'parry') burst('dust', to, 14);
         finish(f);
@@ -195,7 +221,10 @@ function land(f) {
   const at = f.last;
   const k = f.kind;
   f.outcome = 'hit';
-  if (KINDS[k].slow) {
+  if (KINDS[k].meteor) {
+    impact(at, k === 'burning', f.to === me().id);
+    setAfk(f.to, true);
+  } else if (KINDS[k].slow) {
     play('splat', 'reaction');
     burst('dust', at, 16);
     setAfk(f.to, true);
@@ -217,7 +246,25 @@ function land(f) {
 }
 
 /* ---------- эффекты ---------- */
-const BURST_COLORS = { confetti: ['#C6FF3D', '#FF3DCB', '#32C1FE', '#FFD23F', '#B79CFF'], star: ['#FFD23F', '#FFF3B0'], dust: ['#8A6E5C', '#B49A86', '#5E4A3E'], crystal: ['#B79CFF', '#E5DBFF'] };
+/** Удар метеорита: вспышка, ударная волна, обломки с искрами; если попали в тебя — сцену трясёт. */
+function impact(at, big, mine) {
+  play('impact', 'reaction');
+  burst('dust', at, big ? 26 : 18);
+  burst('ember', at, big ? 18 : 10);
+  if (reducedMotion()) return;
+  const fx = h(`<div class="sh-impact${big ? ' big' : ''}" style="left:${at.x}px;top:${at.y}px"><i class="flash"></i><i class="wave"></i></div>`);
+  layer.appendChild(fx);
+  setTimeout(() => fx.remove(), 700);
+  if (mine || big) {
+    const st = stage();
+    st.classList.remove('sh-shake', 'sh-shake-big');
+    void st.offsetWidth;
+    st.classList.add(mine ? 'sh-shake-big' : 'sh-shake');
+    setTimeout(() => st.classList.remove('sh-shake', 'sh-shake-big'), 450);
+  }
+}
+
+const BURST_COLORS = { ember: ['#FFF1C2', '#FFD23F', '#FF9A1F', '#FF5A1A'], confetti: ['#C6FF3D', '#FF3DCB', '#32C1FE', '#FFD23F', '#B79CFF'], star: ['#FFD23F', '#FFF3B0'], dust: ['#8A6E5C', '#B49A86', '#5E4A3E'], crystal: ['#B79CFF', '#E5DBFF'] };
 export function burst(kind, at, n) {
   if (kind === 'shield') {
     const ring = h(`<div class="sh-fx-shield" style="left:${at.x}px;top:${at.y}px">${icon('shield-check')}</div>`);
@@ -333,7 +380,7 @@ function renderTray() {
     const off = kk.chaosOnly && S.vibe !== 'chaos';
     const count = k === 'meteor' ? `<span class="n">${meteorsLeft > 0 ? `${meteorsLeft} шт.` : `${METEOR_PRICE} XP`}</span>` : '';
     return `<button class="sh-titem" data-k="${k}" ${off ? 'aria-disabled="true"' : ''} title="${kk.name}: ${kk.hint}${off ? ' (только в Хаосе)' : ''}">
-      <span class="art">${kk.art()}</span><b>${kk.name}</b><small>${off ? 'только в Хаосе' : kk.hint}</small>${count}</button>`;
+      <span class="art">${(kk.tray ?? kk.art)()}</span><b>${kk.name}</b><small>${off ? 'только в Хаосе' : kk.hint}</small>${count}</button>`;
   }).join('');
   tray.innerHTML = `<div class="sh-tgrid">${items}</div>
     <div class="sh-phint">Перетащи на человека — или нажми и выбери цель. Метеорит летит 3 секунды: успеет отбить, если тут.</div>
