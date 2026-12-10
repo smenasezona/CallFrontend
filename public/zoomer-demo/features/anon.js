@@ -1,11 +1,11 @@
 // Анонимка (спека 6.7): вопрос без автора. Мок-«мозг» проверяет четыре ветки — нападка на человека,
 // «уже отвечали», слишком мало людей для анонимности, обезличивание текста. Очередь с голосами видят
-// все; маскот зачитывает вопрос в ближайшей паузе. В журнал вопрос попадает без автора.
+// все; вопрос зачитывается в ближайшей паузе. В журнал вопрос попадает без автора.
 
 import { $, $$, SEED, emit, esc, h, icon, on, people, rng } from './core.js';
 import { ANSWERED, clock, transcript } from './meeting.js';
 import { rewindTo } from './huh.js';
-import { say } from './mascot.js';
+import { say } from './announce.js';
 
 const MIN_PEOPLE = 4;
 const STOP = ['душн', 'туп', 'бесит', 'достал', 'идиот', 'дурак', 'ленив', 'токсичн', 'бездар', 'кринжов'];
@@ -125,7 +125,7 @@ export function mountAnon() {
 }
 
 export function installAnon() {
-  // В паузе маскот зачитывает самый заплюсованный вопрос.
+  // В паузе зачитывается самый заплюсованный вопрос.
   on('silence', () => {
     const top = queue.filter((q) => !q.read).sort((a, b) => b.votes - a.votes)[0];
     if (top && Date.now() - top.at > 6000 && Date.now() - lastRead > 15_000) read(top);

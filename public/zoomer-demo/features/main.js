@@ -5,7 +5,6 @@ import { enterAttention, installAttention, mountBingo, startBet, startPulse } fr
 import { enterGames, installGames, lateArrival, playGame } from './games.js';
 import { installRecap } from './recap.js';
 import { enterHuh, installHuh } from './huh.js';
-import { enterMascot } from './mascot.js';
 import { installMeeting } from './meeting.js';
 import { enterOffrecord } from './offrecord.js';
 import { enterQuests, installQuests } from './quests.js';
@@ -28,7 +27,6 @@ installRecap();
 
 wrap('enterRoom', () => {
   enterStickers();
-  enterMascot();
   enterThrows();
   enterHuh();
   enterOffrecord();

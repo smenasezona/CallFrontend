@@ -1,9 +1,9 @@
-// Квесты (спека 6.11). Обещание на встрече («сделаю к пятнице») становится квестом: маскот несёт
+// Квесты (спека 6.11). Обещание на встрече («сделаю к пятнице») становится квестом: прилетает
 // свиток исполнителю, тот отвечает «Принять», «Отклонить» или «Передать». Журнал — во вкладке
 // «Квесты»; просроченный квест «проклят», но видит это только исполнитель.
 
 import { $, $$, addXP, emit, esc, h, icon, me, on, people, person, short, toast, wrap } from './core.js';
-import { mascotCenter, say } from './mascot.js';
+import { say, stageAnchor } from './announce.js';
 import { spotOf, stage } from './stage.js';
 import { burst } from './throws.js';
 
@@ -15,7 +15,7 @@ const DUES = ['сегодня', 'завтра', 'чт', 'пт', 'без срок
 const REWARDS = [10, 25, 50, 100];
 const MAIN_FROM = 50;
 
-/** Квесты прошлой встречи: из них маскот собирает квест-лог. */
+/** Квесты прошлой встречи: из них собирается квест-лог. */
 const PREV = [
   { title: 'Собрать референсы', assignees: ['vika'], due: 'пн', reward: 25, status: 'done' },
   { title: 'Поднять стенд', assignees: ['timur'], due: 'вт', reward: 50, status: 'done' },
@@ -49,7 +49,7 @@ export function offer(raw) {
   return q;
 }
 
-/** Маскот несёт свиток к исполнителю. */
+/** Свиток летит к исполнителю. */
 function deliver(q, id) {
   if (id === me().id && q.by === me().id) { accept(q, id); return; }
   say(id === me().id ? `Тебе квест: «${q.title}»` : `Квест для ${nameOf(id)}: «${q.title}»`);
@@ -63,7 +63,7 @@ function deliver(q, id) {
 }
 
 function scroll(id) {
-  const from = mascotCenter();
+  const from = stageAnchor();
   const to = spotOf(id);
   if (!from || !to) return;
   const node = h(`<div class="sh-qscroll">${icon('scroll')}</div>`);
@@ -83,7 +83,6 @@ function accept(q, id) {
   toast(`${icon('scroll')}Квест принят! ${esc(nameOf(id))} · «${esc(q.title)}»`, { tone: 'win' });
   const at = spotOf(id);
   if (at) burst('confetti', at, 22);
-  emit('mascot.celebrate', {});
   render();
 }
 
@@ -136,7 +135,6 @@ export function complete(q) {
   if (mine(q)) addXP(q.reward, `Квест: ${q.title}`);
   else toast(`${icon('circle-check')}Квест выполнен: «${esc(q.title)}»`, { tone: 'win' });
   q.assignees.forEach((id) => { const at = spotOf(id); if (at) burst('confetti', at, 18); });
-  emit('mascot.celebrate', {});
   say('Квест выполнен!');
   render();
 }

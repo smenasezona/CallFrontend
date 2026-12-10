@@ -4,7 +4,7 @@
 // в каждого: зонд в Офисе, метеорит в Чилле, горящий метеорит в Хаосе.
 
 import { $, $$, S, SEED, addXP, calmer, emit, esc, h, icon, me, on, people, person, pick, play, reducedMotion, rng, short, spendXP, toast, wrap } from './core.js';
-import { mascotCenter, say } from './mascot.js';
+import { say } from './announce.js';
 import { meteorSVG } from './sticker-art.js';
 import { center, gridView, holdGlobe, launchPad, spotOf, stage } from './stage.js';
 
@@ -65,7 +65,6 @@ function botResult(id, rollcall) {
 
 /* ---------- полёт ---------- */
 function targetPos(to) {
-  if (to === 'mascot') return mascotCenter();
   const spot = spotOf(to);
   return spot ? center(spot) : null;
 }
@@ -80,7 +79,7 @@ export function throwAt(kind, by, to, { rollcall = false } = {}) {
   layer.appendChild(el);
   const f = { kind, by, to, rollcall, el, t0: performance.now(), dur: k.ms, from, last: targetPos(to) ?? { x: from.x, y: 80 }, phase: 'fly' };
   const isMe = to === me().id;
-  if (k.slow && to !== 'mascot') {
+  if (k.slow) {
     if (shielded(to)) f.shieldAt = k.ms * 0.85;
     else if (!isMe) f.bot = botResult(to, rollcall);
   }
@@ -196,9 +195,7 @@ function land(f) {
   const at = f.last;
   const k = f.kind;
   f.outcome = 'hit';
-  if (f.to === 'mascot') {
-    say(KINDS[k].slow ? 'Ням! Хрустящий' : 'Спасибо!');
-  } else if (KINDS[k].slow) {
+  if (KINDS[k].slow) {
     play('splat', 'reaction');
     burst('dust', at, 16);
     setAfk(f.to, true);
@@ -303,9 +300,9 @@ function canThrow(kind, to) {
   if (KINDS[kind].chaosOnly && S.vibe !== 'chaos') { toast('Кристаллы — только в Хаосе'); return false; }
   if (to === me().id) { toast('В себя кидать нельзя'); return false; }
   if (kind === 'crystal') {
-    if (!spendXP(10, `Кристалл для ${to === 'mascot' ? 'маскота' : person(to).name}`)) return false;
+    if (!spendXP(10, `Кристалл для ${person(to).name}`)) return false;
   }
-  if (kind === 'meteor' && to !== 'mascot') {
+  if (kind === 'meteor') {
     const key = `${me().id}>${to}`;
     const left = ((cooldown.get(key) ?? -Infinity) + COOLDOWN_MS - Date.now()) / 1000;
     if (left > 0) { toast(`В ${person(to).name} уже летел твой метеорит. Следующий — через ${Math.ceil(left)} с`); return false; }
@@ -327,7 +324,6 @@ function myThrow(kind, to) {
 
 const targetAt = (x, y) => {
   const el = document.elementFromPoint(x, y);
-  if (el?.closest('.m-root')) return 'mascot';
   return el?.closest('.marker[data-id], .tile[data-id], .person[data-id]')?.dataset.id;
 };
 

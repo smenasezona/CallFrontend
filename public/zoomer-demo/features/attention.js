@@ -2,7 +2,7 @@
 // реплик регулярками; ставка — уложимся ли в пункт повестки; пульс-опрос — короткий срез настроения.
 
 import { $, $$, S, SEED, addXP, emit, esc, h, icon, me, on, people, person, rng, short, spendXP, toast, wrap } from './core.js';
-import { say } from './mascot.js';
+import { say } from './announce.js';
 
 /* ---------- бинго ---------- */
 const BINGO = [

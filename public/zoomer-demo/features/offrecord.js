@@ -3,7 +3,7 @@
 // 30 с или минуту. Пауза — 5 минут встречи; демка ускорена, поэтому здесь 30 секунд.
 
 import { $, emit, h, icon, toast } from './core.js';
-import { setMood, say } from './mascot.js';
+import { say } from './announce.js';
 import { OFF, retroErase } from './meeting.js';
 
 const SPAN_MS = 30_000;
@@ -20,8 +20,7 @@ function start(mine = true) {
   OFF.mine = mine;
   OFF.until = Date.now() + SPAN_MS;
   peeked = false;
-  setMood('offrecord');
-  say('Ничего не слышу, ничего не пишу');
+  say('Пауза: ничего не пишется');
   emit('offrecord.on', {});
   $('#sh-off').classList.add('on');
   clearInterval(timer);
@@ -33,7 +32,6 @@ function stop() {
   if (!OFF.on) return;
   OFF.on = false;
   clearInterval(timer);
-  setMood(null);
   $('.sh-offbar')?.remove();
   $('#sh-off').classList.remove('on');
   say('Протокол снова пишется');
@@ -43,7 +41,6 @@ function stop() {
 function extend() {
   OFF.until = Math.max(OFF.until, Date.now()) + SPAN_MS;
   peeked = false;
-  setMood('offrecord');
   toast('Пауза продлена');
 }
 
@@ -51,7 +48,6 @@ function tickOff() {
   if (Date.now() >= OFF.until) { stop(); return; }
   if (!peeked && OFF.until - Date.now() <= PEEK_MS) {
     peeked = true;
-    setMood('peek');
     toast('Протокол возвращается через 10 секунд');
   }
   let bar = $('.sh-offbar');

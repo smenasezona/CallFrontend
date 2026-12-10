@@ -1,10 +1,9 @@
-// Мини-игры, пока ждём (спека 6.12). Кирилл опаздывает: сцена уходит в режим лобби, маскот ведёт
+// Мини-игры, пока ждём (спека 6.12). Кирилл опаздывает: сцена уходит в режим лобби, ведущий —
 // тотализатор «во сколько зайдёт», реакцию-дуэль и «Чья цитата?». Кирилл заходит — начатая игра
 // честно доигрывается по текущему счёту, банк делится, лобби закрывается.
 
 import { $, $$, S, SEED, addXP, emit, esc, h, icon, me, people, person, pick, rng, short, spendXP, toast } from './core.js';
-import { cloverSVG } from './clover.js';
-import { say } from './mascot.js';
+import { say } from './announce.js';
 import { clock, startedAt, voice } from './meeting.js';
 import { spotOf } from './stage.js';
 import { burst } from './throws.js';
@@ -145,7 +144,7 @@ function settleBets(at) {
 /* ---------- реакция-дуэль ---------- */
 function renderDuelIntro(body) {
   body.innerHTML = `
-    <p class="lead">Маскот выпрыгнет в случайном месте — жми по нему быстрее ботов. ${DUEL_ROUNDS} раундов, клик до появления — минус очко.</p>
+    <p class="lead">Мишень появится в случайном месте — жми по ней быстрее ботов. ${DUEL_ROUNDS} раундов, клик до появления — минус очко.</p>
     <button class="btn primary" data-start>Начать</button>`;
   body.querySelector('[data-start]').onclick = () => startDuel(body);
 }
@@ -176,7 +175,7 @@ function nextRound(body) {
   game.timers.push(setTimeout(() => {
     const x = 10 + r() * 80;
     const y = 15 + r() * 70;
-    const target = h(`<div class="sh-target" style="left:${x}%;top:${y}%">${cloverSVG()}</div>`);
+    const target = h(`<div class="sh-target" style="left:${x}%;top:${y}%"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#E5544B"/><circle cx="20" cy="20" r="12" fill="#fff"/><circle cx="20" cy="20" r="6" fill="#E5544B"/></svg></div>`);
     arena.querySelector('.sh-arena-hint').textContent = '';
     arena.appendChild(target);
     const bot = pick(r, people().filter((p) => !p.me));
@@ -297,7 +296,6 @@ function arrive() {
   renderGrid(); // eslint-disable-line no-undef
   hud(); // eslint-disable-line no-undef
   emit('join', { id: late.id });
-  emit('mascot.wave', {});
   voice({ by: late.id, text: 'Всем привет! Вы меня слышите?', gist: `${short(late)} зашёл и проверил звук` });
   setTimeout(() => { const s = spotOf(late.id); if (s) burst('confetti', s, 26); }, 400);
   const res = settleBets(at);

@@ -5,12 +5,13 @@ import {
   $, $$, S, SEED, VIBE, VIBES, calmer, emit, esc, h, icon, me, on, people, person, personalCeiling,
   play, reducedMotion, rng, toast, vibeIcon, wrap,
 } from './core.js';
+import { say } from './announce.js';
 
 const STORE = 'shmyak-prejoin';
 const BALLOT_MS = 15000;
 const PASS = 0.6;
 const BATTERY = {
-  low: { icon: 'battery-low', name: 'На минималках', short: 'Минимум', hint: 'Без пульс-опросов и подсказок, маскот не садится к тебе. Появится «Уйти по-английски».' },
+  low: { icon: 'battery-low', name: 'На минималках', short: 'Минимум', hint: 'Без пульс-опросов и подсказок. Появится «Уйти по-английски».' },
   mid: { icon: 'battery-medium', name: 'Норм', short: 'Норм', hint: 'Всё как обычно.' },
   high: { icon: 'battery-full', name: 'Заряжен', short: 'Заряжен', hint: 'Зовут в мини-игры и квесты первым.' },
 };
@@ -137,7 +138,7 @@ function reveal() {
   renderFun();
   renderChip();
   setTimeout(() => node.isConnected && close(), 9000);
-  emit('mascot.say', { text: `Вайб-чек: ${VIBES.map((v) => `${VIBE[v].name} — ${result.count[v]}`).join(', ')}. ${line}` });
+  say(`Вайб-чек: ${VIBES.map((v) => `${VIBE[v].name} — ${result.count[v]}`).join(', ')}. ${line}`);
 }
 
 /* ---------- голосование за смену вайба ---------- */
@@ -178,7 +179,6 @@ function decide() {
   emit('vibe.decided', { target, yes, total, passed });
   if (passed) {
     toast(`Вайб сменился: ${label(target)}. За — ${yes} из ${total}`, { tone: 'accent' });
-    emit('mascot.say', { text: 'Переодеваюсь! Секунду…', outfit: target });
     setTimeout(() => setRoomVibe(target, 'vote'), 700);
   } else {
     toast(`Остаёмся в вайбе ${label(S.vibe)}: за смену — ${yes} из ${total}, нужно 60%`);
@@ -216,7 +216,7 @@ on('reaction', (e) => {
   reactionTimes.forEach((t) => { const i = Math.floor((now - t) / 10000); if (i < 3) buckets[i]++; });
   if (buckets.every((n) => n >= 4)) {
     offered = true;
-    emit('mascot.say', { text: 'Тут явно хаос. Переключим?' });
+    say('Тут явно хаос. Переключим?');
     const node = h(`<div class="sh-ballot" role="group" aria-label="Вайб-барометр">
       <span class="sh-il">${icon('gauge')}Тут явно хаос. Переключим?</span>
       <button class="btn primary" data-go>Голосовать</button><button class="btn" data-no>Не надо</button></div>`);
@@ -247,12 +247,11 @@ function renderQuietButton() {
 
 function leaveQuietly() {
   emit('leave.quiet', { id: me().id });
-  emit('mascot.wave', { silent: true });
   $$('[data-id="me"]').forEach((n) => n.classList.add('sh-melting'));
   setTimeout(() => {
     $('#results').classList.remove('hidden');
     $('#results').innerHTML = `<div class="modal"><h2>Ушли по-английски</h2>
-      <div class="sub">Без звука выхода. Плитка растаяла, маскот молча помахал.</div>
+      <div class="sub">Без звука выхода. Плитка тихо растаяла.</div>
       <button class="btn primary block" onclick="location.reload()">Вернуться в созвон</button></div>`;
   }, 1400);
 }
