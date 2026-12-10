@@ -4,6 +4,7 @@ rtc:
   tcp_port: 7881
   udp_port: 7882          # один UDP-порт для всех (ICE mux), проще пробрасывать
   use_external_ip: false
+  node_ip: 127.0.0.1      # Docker Desktop на Mac: иначе кандидат с адресом контейнера, браузер до него не достаёт
 keys:
   devkey: devsecretdevsecretdevsecretdevsecret
 room:
