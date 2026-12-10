@@ -557,3 +557,8 @@ body.sh-ended .sh-demo { left: auto; right: 16px; bottom: 16px; }
 .sh-spot { outline: 2px solid var(--blue); outline-offset: 3px; animation: sh-spot 1.2s ease-in-out 2; }
 @keyframes sh-spot { 50% { outline-offset: 7px; } }
 @media (prefers-reduced-motion: reduce) { .sh-spot { animation: none; } .sh-demo-bar i { transition: none; } }
+
+/* ---------- ковёр в профиле: персидский, рисунок из rug.js под пылью демки ---------- */
+.carpet { height: auto; aspect-ratio: 2 / 1; background: none; outline: none; border-radius: 0; }
+.carpet .sh-rug { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.carpet .dirt { mix-blend-mode: multiply; }

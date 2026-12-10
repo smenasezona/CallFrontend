@@ -12,6 +12,7 @@ import { combo, enterStickers, installStickers, spam } from './stickers.js';
 import { checkMe, enterThrows, installThrows, rollCall } from './throws.js';
 import { installBattery } from './battery.js';
 import { installDemo } from './demo.js';
+import { installRug } from './rug.js';
 import { enterXP, installXP } from './xp.js';
 
 installBattery();
@@ -26,6 +27,7 @@ installGames();
 installAttention();
 installRecap();
 installDemo();
+installRug();
 
 wrap('enterRoom', () => {
   enterStickers();
