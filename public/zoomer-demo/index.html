@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>mymeet call — демо</title>
+<script src="assets/vendor/globe.gl.min.js"></script>
+<style>
+  /* Inter из mymeet-desktop-recorder (локально, для офлайна) */
+  @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-Medium.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+  /* Токены — dark-тема десктоп-приложения mymeet (main-window.html) + frontend-v2 */
+  :root {
+    --blue: #2554CD; --blue-hover: #3061DB; --blue-tint: rgba(37,84,205,.14);
+    --text: #FFFFFF; --muted: #A3A3A3; --quiet: #929292;
+    --app: #151515; --surface: #1E1E1E; --surface-light: #232323; --surface-subtle: #2C2C2C;
+    --line: #242424; --line-strong: #3A3A3A;
+    --green: #23BF6E; --red: #E5544B; --orange: #FF9D16; --lilac: #8A5BFF;
+    --tip-bg: rgba(255,255,255,.12);
+    --radius: 4px; --radius-lg: 12px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden], .hidden { display: none !important; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; line-height: 1.35;
+    background: var(--app); color: var(--text); height: 100vh; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .btn { height: 36px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface);
+    font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: background .15s var(--ease-out); }
+  .btn:hover { background: var(--surface-light); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-hover); }
+  .btn.block { width: 100%; height: 40px; }
+  .inp { height: 36px; flex: 1; background: var(--surface-light); border: 1px solid var(--line-strong); border-radius: var(--radius);
+    padding: 0 12px; color: var(--text); font: inherit; outline: none; }
+  .inp:focus { border-color: var(--blue); }
+  .ava { border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+  .muted { color: var(--muted); }
+
+  /* ---------- JOIN ---------- */
+  #join { height: 100vh; display: grid; place-items: center; }
+  .join-card { width: 820px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: center; }
+  .preview { aspect-ratio: 4/3; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); position: relative; display: grid; place-items: center; }
+  .preview .pv-name { position: absolute; left: 12px; bottom: 12px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 4px 8px; border-radius: var(--radius); font-weight: 500; }
+  .preview .pv-ctrls { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-subtle); display: grid; place-items: center; transition: background .15s; }
+  .icon-btn:hover { background: var(--line-strong); }
+  .icon-btn.off { background: var(--red); }
+  .join-side h1 { font-size: 22px; font-weight: 600; line-height: 1.25; margin-bottom: 6px; letter-spacing: -.2px; }
+  .join-side .sub { color: var(--muted); margin-bottom: 24px; }
+  .nick-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .note { font-size: 12px; color: var(--quiet); margin-top: 12px; }
+  .gen.pop { animation: pop .3s var(--ease-out); }
+  @keyframes pop { 50% { transform: scale(.94); } }
+
+  /* ---------- ROOM ---------- */
+  #room { height: 100vh; display: grid; grid-template-columns: 1fr 320px; grid-template-rows: 52px 1fr 72px; }
+  .topbar { grid-column: 1 / 3; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .topbar .logo { font-weight: 600; font-size: 14px; }
+  .topbar .title { color: var(--muted); }
+  .topbar .spacer { flex: 1; }
+  .tag { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .tag .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .stage { position: relative; overflow: hidden; }
+  #globe { position: absolute; inset: 0; }
+  .hud { position: absolute; left: 16px; top: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: var(--quiet); line-height: 1.8; pointer-events: none; letter-spacing: .8px; text-transform: uppercase; }
+  .hud b { color: var(--text); font-weight: 500; }
+  .now-speaking { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--tip-bg); backdrop-filter: blur(6px);
+    border-radius: var(--radius-lg); padding: 8px 14px; display: flex; align-items: center; gap: 10px; white-space: nowrap; max-width: 80%; }
+  .now-speaking .q { overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .bars { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .bars i { width: 2px; background: var(--green); border-radius: 1px; animation: eq .6s infinite ease-in-out; }
+  .bars i:nth-child(2) { animation-delay: .15s } .bars i:nth-child(3) { animation-delay: .3s }
+  @keyframes eq { 0%,100% { height: 3px } 50% { height: 12px } }
+
+  .marker { transform: translate(-50%, -50%); cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .marker .ava-old { width: 30px; height: 30px; font-size: 12px; box-shadow: 0 0 0 2px var(--app); transition: transform .15s var(--ease-out); }
+  .marker .nm { font-size: 11px; font-weight: 500; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 1px 6px; border-radius: var(--radius); white-space: nowrap; }
+  .marker:hover .ava { transform: scale(1.12); }
+  .marker.speaking .ava { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--red); animation: mflash .5s steps(2) infinite; }
+  @keyframes mflash { 50% { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px transparent; } }
+  .marker.whisper .ava { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--lilac); }
+
+  /* profile */
+  .profile { position: absolute; right: 16px; top: 16px; width: 300px; background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg); padding: 16px; z-index: 5; animation: slidein .2s var(--ease-out); }
+  @keyframes slidein { from { opacity: 0; transform: translateY(-6px); } }
+  .p-head { display: flex; gap: 12px; align-items: center; }
+  .p-head .ava { width: 48px; height: 48px; font-size: 18px; position: relative; }
+  .p-head .ava::after { content: ""; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
+  .p-name { font-size: 15px; font-weight: 600; }
+  .p-close { position: absolute; right: 10px; top: 10px; color: var(--quiet); width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius); }
+  .p-close:hover { background: var(--surface-subtle); }
+  .p-loc { display: flex; gap: 6px; align-items: center; margin: 12px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .p-loc svg.i { width: 14px; height: 14px; }
+  .p-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+
+  .carpet-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 500; }
+  .carpet { height: 110px; border-radius: var(--radius); position: relative; overflow: hidden; cursor: crosshair; user-select: none;
+    background: repeating-linear-gradient(45deg, #3a2a2e 0 10px, #44323a 10px 20px); outline: 1px solid var(--line-strong); }
+  .carpet .dirt { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(120,95,70,.9), rgba(120,95,70,0) 70%); pointer-events: none; transition: opacity .3s; }
+  .carpet .puff { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.5); pointer-events: none; animation: puff .5s ease-out forwards; }
+  @keyframes puff { to { transform: translateY(-30px) scale(3); opacity: 0; } }
+  .carpet.hit { animation: shake .12s; }
+  @keyframes shake { 50% { transform: translate(1px,-1px); } }
+  .meter { height: 4px; background: var(--surface-subtle); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--green); transition: width .2s; }
+  .hint { font-size: 12px; color: var(--quiet); margin-top: 6px; }
+
+  /* sidebar */
+  .sidebar { grid-row: 2 / 4; grid-column: 2; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; gap: 2px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; height: 30px; border-radius: var(--radius); color: var(--muted); font-weight: 500; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { background: var(--surface-subtle); color: var(--text); }
+  .tab-body { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }
+  .sec-title { font-size: 11px; color: var(--quiet); margin: 8px 8px 6px; text-transform: uppercase; letter-spacing: .6px; }
+  .person { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; }
+  .person:hover { background: var(--surface-light); }
+  .person .ava { width: 28px; height: 28px; font-size: 11px; }
+  .person.speaking .ava { box-shadow: 0 0 0 2px var(--app), 0 0 0 3px var(--red); }
+  .person .nm { font-weight: 500; }
+  .person .lc { font-size: 12px; color: var(--quiet); }
+  .person .r { margin-left: auto; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+  .card { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 8px; }
+  .card h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card p { color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+  .card p:last-child { margin-bottom: 0; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: var(--radius); background: var(--surface-subtle); color: var(--quiet); font-weight: 500; margin-left: auto; }
+  .badge.live { background: var(--blue-tint); color: #7d9bff; }
+  .w-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+  .w-list label { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius); cursor: pointer; }
+  .w-list label:hover { background: var(--surface-light); }
+  .w-list .ava { width: 24px; height: 24px; font-size: 10px; }
+  .w-list input { accent-color: var(--blue); margin-left: auto; }
+  .slider-row { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-bottom: 12px; font-size: 12px; }
+  .slider-row input { flex: 1; accent-color: var(--blue); }
+  .slider-row span { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .chat-log { display: flex; flex-direction: column; gap: 12px; padding: 8px; }
+  .msg .who { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .msg .who em { font-style: normal; color: var(--lilac); font-weight: 500; margin-left: 4px; }
+  .msg .tx { color: #d6d6d6; }
+  .chat-input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+
+  .whisper-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg); padding: 6px 6px 6px 12px; display: flex; gap: 10px; align-items: center; z-index: 4; white-space: nowrap; }
+  .whisper-banner .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lilac); }
+  .whisper-banner .btn { height: 28px; padding: 0 10px; }
+
+  /* controls */
+  .controls { grid-column: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid var(--line); position: relative; }
+  .ctl { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-subtle); display: grid; place-items: center; position: relative; transition: background .15s; }
+  .ctl:hover { background: var(--line-strong); }
+  .ctl.off { background: var(--red); }
+  .ctl.on { background: var(--blue); }
+  .ctl .tip { position: absolute; bottom: 52px; font-size: 12px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 3px 8px; border-radius: var(--radius); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .ctl:hover .tip { opacity: 1; }
+  .sep { width: 1px; height: 24px; background: var(--line-strong); margin: 0 6px; }
+  .leave { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--red); font-weight: 500; }
+  .leave:hover { filter: brightness(1.08); }
+  .reactions { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 22px; padding: 4px; display: flex; gap: 2px; z-index: 6; }
+  .reactions button { font-size: 20px; width: 36px; height: 36px; border-radius: 50%; }
+  .reactions button:hover { background: var(--surface-subtle); }
+  .float-emoji { position: absolute; bottom: 16px; font-size: 28px; pointer-events: none; animation: floatup 2.2s ease-out forwards; z-index: 3; }
+  @keyframes floatup { to { transform: translateY(-380px); opacity: 0; } }
+
+  .agenda { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+  .agenda div { display: flex; justify-content: space-between; padding: 6px 8px; border-radius: var(--radius); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .agenda div.cur { background: var(--surface-light); color: var(--text); }
+  .agenda div.over span:last-child { color: var(--red); }
+  .agenda div.done { text-decoration: line-through; color: var(--quiet); }
+  .tag.over { color: var(--red); }
+  /* video */
+  .vid { width: 100%; height: 100%; object-fit: cover; display: block; }
+  img.vid { animation: none; }
+  @keyframes kb { from { transform: scale(1.05) translate(0,0); } to { transform: scale(1.12) translate(-2%,1%); } }
+  video.vid.mirror { transform: scaleX(-1); }
+  .marker .bubble { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--app); transition: width .25s var(--ease-out), height .25s var(--ease-out); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .marker.cam .bubble { width: 52px; height: 52px; }
+  .marker.speaking .bubble { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--red); animation: mflash .5s steps(2) infinite; }
+  .marker.cam.speaking .bubble { width: 84px; height: 84px; }
+  .marker.whisper .bubble { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--lilac); }
+  .marker:hover .bubble { transform: scale(1.08); }
+
+  .seg { display: inline-flex; background: var(--surface-subtle); border-radius: var(--radius); padding: 2px; }
+  .seg button { height: 26px; padding: 0 10px; border-radius: 3px; color: var(--muted); font-weight: 500; }
+  .seg button.active { background: var(--line-strong); color: var(--text); }
+
+  .grid { position: absolute; inset: 0; padding: 16px 16px 72px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: minmax(120px, 1fr); overflow-y: auto; background: var(--app); z-index: 2; }
+  .tile { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); cursor: pointer; display: grid; place-items: center; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .15s; }
+  .tile.speaking { outline-color: var(--red); }
+  .tile.whisper { outline-color: var(--lilac); }
+  .tile .ava { width: 56px; height: 56px; font-size: 20px; }
+  .tile .tname { position: absolute; left: 8px; bottom: 8px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 2px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 500; display: flex; gap: 6px; align-items: center; }
+  .tile .tname svg.i { width: 12px; height: 12px; }
+  .tile .tname .off { color: var(--red); }
+  .tile .tplace { position: absolute; right: 8px; top: 8px; background: var(--tip-bg); backdrop-filter: blur(6px); padding: 2px 6px; border-radius: var(--radius); font-size: 11px; color: var(--muted); }
+  /* results */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 50; backdrop-filter: blur(6px); }
+  .modal { width: 440px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 24px; }
+  .modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .modal .sub { color: var(--muted); margin-bottom: 20px; }
+  .awards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .award { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 14px; }
+  .award .t { font-size: 11px; color: var(--quiet); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+  .award .row { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .award .ava { width: 28px; height: 28px; font-size: 11px; }
+  .award .val { font-size: 12px; color: var(--green); margin-top: 6px; }
+  .lb { margin-bottom: 20px; }
+  .lb div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .lb div span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<!-- ================= JOIN ================= -->
+<section id="join">
+  <div class="join-card">
+    <div class="preview">
+      <div class="ava" id="pvAva" style="width:88px;height:88px;font-size:30px"></div>
+      <div class="pv-name" id="pvName">Гость</div>
+      <div class="pv-ctrls">
+        <button class="icon-btn" id="pvMic" title="Микрофон"></button>
+        <button class="icon-btn" id="pvCam" title="Камера"></button>
+      </div>
+    </div>
+    <div class="join-side">
+      <h1>Синк по хакатону</h1>
+      <p class="sub">call.mymeet.ai/zoomer-sync · 13 участников внутри</p>
+      <label class="label" for="nick">Имя в созвоне</label>
+      <div class="nick-row">
+        <input class="inp" id="nick" placeholder="Введите имя" />
+        <button class="btn gen" id="genNick"></button>
+      </div>
+      <button class="btn primary block" id="joinBtn">Присоединиться</button>
+      <div class="note">Без регистрации. Камеру и микрофон можно включить позже.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROOM ================= -->
+<section id="room" class="hidden">
+  <header class="topbar">
+    <div class="logo">mymeet</div>
+    <div class="title">Синк по хакатону</div>
+    <div class="spacer"></div>
+    <div class="seg" id="viewSeg"><button data-v="globe" class="active">Глобус</button><button data-v="grid">Сетка</button></div>
+    <span class="tag" id="agendaTag"></span>
+    <span class="tag"><span class="dot"></span><span id="timer">00:00</span></span>
+  </header>
+
+  <main class="stage" id="stage">
+    <div id="globe"></div>
+    <div class="grid hidden" id="grid"></div>
+    <div class="hud" id="hud"></div>
+    <div class="whisper-banner hidden" id="wBanner"></div>
+    <div class="profile hidden" id="profile"></div>
+    <div class="now-speaking" id="nowSpeaking"></div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="tabs">
+      <button data-tab="people" class="active">Люди</button>
+      <button data-tab="chat">Чат</button>
+      <button data-tab="whisper">Шёпот</button>
+      <button data-tab="fun">Фичи</button>
+    </div>
+    <div class="tab-body" id="tab-people"></div>
+    <div class="tab-body hidden" id="tab-chat"><div class="chat-log" id="chatLog"></div></div>
+    <div class="tab-body hidden" id="tab-whisper"></div>
+    <div class="tab-body hidden" id="tab-fun"></div>
+    <div class="chat-input">
+      <input class="inp" id="chatInput" placeholder="Сообщение всем" />
+      <button class="btn primary" id="chatSend" style="padding:0 12px"></button>
+    </div>
+  </aside>
+
+  <footer class="controls">
+    <button class="ctl" id="cMic"><span class="tip">Микрофон</span></button>
+    <button class="ctl" id="cCam"><span class="tip">Камера</span></button>
+    <button class="ctl" id="cScreen"><span class="tip">Демонстрация экрана</span></button>
+    <button class="ctl" id="cReact"><span class="tip">Реакции</span></button>
+    <button class="ctl" id="cHand"><span class="tip">Поднять руку</span></button>
+    <div class="sep"></div>
+    <button class="ctl" id="cWhisper"><span class="tip">Шёпот</span></button>
+    <button class="ctl" id="cGlobe"><span class="tip">Общий вид</span></button>
+    <div class="sep"></div>
+    <button class="leave" id="cLeave">Выйти</button>
+    <div class="reactions hidden" id="reactBar">
+      <button>🔥</button><button>💀</button><button>😭</button><button>🤡</button><button>👍</button><button>🫡</button>
+    </div>
+  </footer>
+</section>
+
+<div class="modal-bg hidden" id="results"></div>
+
+<script>
+/* ===================== ICONS (lucide) ===================== */
+const P = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  cam: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  screen: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+  whisper: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+  dice: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  wave: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
+const $ = s => document.querySelector(s);
+const setIc = (sel, n, after = true) => $(sel).insertAdjacentHTML(after ? "afterbegin" : "beforeend", ic(n));
+[["#pvMic","mic"],["#pvCam","cam"],["#cMic","mic"],["#cCam","cam"],["#cScreen","screen"],["#cReact","smile"],["#cHand","hand"],["#cWhisper","whisper"],["#cGlobe","globe"],["#chatSend","send"]].forEach(([s,n]) => setIc(s, n));
+$("#genNick").innerHTML = ic("dice") + "Сгенерировать ник";
+
+/* ===================== MOCK DATA ===================== */
+const NICKS = ["Грязнулька", "Давалка мск", "Умный домофон", "Майнер"];
+const AV = ["#53157c", "#193065", "#297298", "#95235c", "#145642", "#7e4e19", "#3f5e78", "#681b1b"]; // avatar-bg dark из frontend-v2
+let nickIdx = 0, myNick = "";
+const initials = n => n.replace(/\(.*\)/, "").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const avaStyle = p => `background:${p.color}`;
+
+const gif = id => `assets/gifs/${id}.gif`; // мок «видео» с вебки
+const PEOPLE = [
+  { id: "roma",  name: "Роман Лукьянов", color: AV[0], cam: gif("j55pt4PiPZcTUpP0bD"),   status: "Before was was was …",       lat: 35.68, lng: 139.69, place: "Токио, Япония" },
+  { id: "artem", name: "Артём",          color: AV[2], cam: gif("TZwnmZ98GWxZx2t9N1"),   status: "делаю редизайн, не трогать", lat: 40.71, lng: -74.0,  place: "Нью-Йорк, США" },
+  { id: "katya", name: "Катя",           color: AV[3], cam: gif("cnRDBRQWXfmA3d1sQ3"), status: "пм хакатона",                lat: -22.9, lng: -43.2,  place: "Рио-де-Жанейро, Бразилия" },
+  { id: "dima",  name: "Дима",           color: AV[4], cam: null,            status: "бэкенд не виноват",          lat: -33.92, lng: 18.42, place: "Кейптаун, ЮАР", muted: true },
+  { id: "lena",  name: "Лена",           color: AV[5], cam: gif("TFDWH3e2fHAEhHJLS0"), status: "afk 5 мин",                  lat: -33.87, lng: 151.21, place: "Сидней, Австралия" },
+  { id: "sasha", name: "Саша Ким",       color: AV[6], cam: gif("o41v8wXc3rEXpaAMWr"),   status: "фронт на реакте",            lat: 37.57, lng: 126.98, place: "Сеул, Корея" },
+  { id: "nika",  name: "Ника",           color: AV[7], cam: null,            status: "в метро, без камеры",        lat: 19.08, lng: 72.88,  place: "Мумбаи, Индия", muted: true },
+  { id: "gosha", name: "Гоша",           color: AV[0], cam: gif("SKngG3we6P2cutvtJu"),   status: "девопс, всё упало",          lat: 52.52, lng: 13.40,  place: "Берлин, Германия" },
+  { id: "vika",  name: "Вика",           color: AV[2], cam: gif("u49PMK6z42nySeOTJN"), status: "дизайн-система",             lat: 30.04, lng: 31.24,  place: "Каир, Египет" },
+  { id: "timur", name: "Тимур",          color: AV[4], cam: null,            status: "слушаю фоном",               lat: 64.15, lng: -21.94, place: "Рейкьявик, Исландия" },
+  { id: "polina",name: "Полина",         color: AV[5], cam: gif("65DcQ7I89YonQv07oe"), status: "QA, нашла 12 багов",         lat: 34.05, lng: -118.24, place: "Лос-Анджелес, США" },
+  { id: "kirill",name: "Кирилл",         color: AV[6], cam: gif("LsZTqqZlGoemCRuw85"),   status: "пишу питч",                  lat: 1.35, lng: 103.82,  place: "Сингапур" },
+  { id: "yura",  name: "Юра",            color: AV[3], cam: null,            status: "камера сломана, честно",     lat: 62.03, lng: 129.73, place: "Якутск, Россия", muted: true },
+];
+const PHRASES = ["так, по таскам: кто что успел?", "я пушнул ветку, гляньте", "кто ковёр Ромы так запачкал",
+  "давайте без созвона на созвон", "у меня всё работает локально", "погнали дальше по повестке",
+  "ну это вообще база", "можно я быстренько покажу экран?"];
+
+const carpets = {}, cleaners = {};
+let speakingId = null, whisperSet = new Set(), globe, openProfileId = null, startTs;
+
+/* ===================== JOIN ===================== */
+function paintPreview(name) {
+  $("#pvName").textContent = name || "Гость";
+  $("#pvAva").textContent = initials(name || "Гость");
+  $("#pvAva").style.background = AV[(name || "").length % AV.length];
+}
+paintPreview("");
+$("#genNick").onclick = () => {
+  myNick = NICKS[nickIdx]; nickIdx = (nickIdx + 1) % NICKS.length;
+  $("#nick").value = myNick; paintPreview(myNick);
+  const b = $("#genNick"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+};
+$("#nick").oninput = e => paintPreview(e.target.value);
+$("#pvMic").onclick = e => e.currentTarget.classList.toggle("off");
+$("#pvCam").onclick = e => e.currentTarget.classList.toggle("off");
+$("#joinBtn").onclick = () => {
+  myNick = $("#nick").value.trim() || "Гость";
+  PEOPLE.unshift({ id: "me", name: myNick, me: true, color: AV[1], cam: null, status: "только что подключился", lat: 55.75, lng: 37.62, place: "Москва, Россия" });
+  if (!$("#pvCam").classList.contains("off")) toggleMyCam(true);
+  $("#join").classList.add("hidden"); $("#room").classList.remove("hidden");
+  enterRoom();
+};
+
+/* ===================== ROOM ===================== */
+function enterRoom() {
+  startTs = Date.now();
+  PEOPLE.forEach(p => { carpets[p.id] = 40 + Math.random() * 50; });
+  initGlobe(); renderPeople(); renderWhisperTab(); renderFunTab(); seedChat();
+  setInterval(tick, 1000);
+  setInterval(randomSpeaker, 3200); randomSpeaker();
+  setInterval(botsCleanAndDirty, 1500);
+}
+
+function initGlobe() {
+  const el = $("#globe"), arcs = [];
+  for (let i = 0; i < 22; i++) {
+    const a = PEOPLE[i % PEOPLE.length], b = PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+    if (a !== b) arcs.push({ startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng });
+  }
+  globe = Globe()(el)
+    .backgroundColor("rgba(0,0,0,0)")
+    .showAtmosphere(true).atmosphereColor("#2554CD").atmosphereAltitude(0.12)
+    .arcsData(arcs).arcColor(() => ["rgba(37,84,205,0.1)", "rgba(125,155,255,0.9)"]).arcStroke(0.45).arcAltitudeAutoScale(0.45)
+    .arcDashLength(0.35).arcDashGap(1.4).arcDashInitialGap(() => Math.random() * 3).arcDashAnimateTime(2400)
+    .ringsData([]).ringColor(() => t => `rgba(229,84,75,${1 - t})`).ringMaxRadius(6).ringPropagationSpeed(5).ringRepeatPeriod(400)
+    .htmlElementsData(PEOPLE).htmlElement(markerEl).htmlAltitude(0.02)
+    .width(el.clientWidth).height(el.clientHeight);
+  globe.globeMaterial().color.set("#181818");
+  globe.controls().autoRotate = true; globe.controls().autoRotateSpeed = 0.4;
+  globe.pointOfView({ lat: 25, lng: 40, altitude: 2.4 });
+  fetch("assets/vendor/countries.geojson")
+    .then(r => r.json())
+    .then(geo => globe.hexPolygonsData(geo.features).hexPolygonResolution(3).hexPolygonMargin(0.65).hexPolygonColor(() => "rgba(160,160,160,0.45)"))
+    .catch(() => {});
+  window.addEventListener("resize", () => globe.width(el.clientWidth).height(el.clientHeight));
+}
+
+let myStream = null;
+function mediaHTML(p) {
+  if (p.me && myStream) return `<video class="vid mirror" data-me autoplay muted playsinline></video>`;
+  if (p.cam && !p.me) return `<img class="vid" src="${p.cam}" style="animation-delay:-${(p.lat % 9 + 9) % 9}s">`;
+  return "";
+}
+function attachStreams(root = document) { root.querySelectorAll("video[data-me]").forEach(v => { if (v.srcObject !== myStream) v.srcObject = myStream; }); }
+const hasCam = p => (p.me ? !!myStream : !!p.cam);
+async function toggleMyCam(on) {
+  if (on && !myStream) {
+    try { myStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }); }
+    catch (e) { myStream = null; }
+  } else if (!on && myStream) { myStream.getTracks().forEach(t => t.stop()); myStream = null; }
+  $("#cCam").classList.toggle("off", !myStream);
+  if (globe) { globe.htmlElementsData([...PEOPLE]); refreshMarkerState(); }
+  renderGrid();
+}
+function refreshMarkerState() {
+  setTimeout(() => { attachStreams(); document.querySelectorAll(".marker").forEach(m => {
+    m.classList.toggle("speaking", m.dataset.id === speakingId);
+    m.classList.toggle("whisper", whisperSet.size > 0 && (whisperSet.has(m.dataset.id) || m.dataset.id === "me")); }); }, 50);
+}
+function markerEl(p) {
+  const d = document.createElement("div");
+  d.className = "marker" + (hasCam(p) ? " cam" : ""); d.dataset.id = p.id;
+  const m = mediaHTML(p);
+  d.innerHTML = `<div class="bubble" style="${avaStyle(p)}">${m || initials(p.name)}</div><div class="nm">${p.me ? "Вы" : p.name}</div>`;
+  d.onclick = () => openProfile(p.id);
+  return d;
+}
+
+let view = "globe";
+document.querySelectorAll("#viewSeg button").forEach(b => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll("#viewSeg button").forEach(x => x.classList.toggle("active", x === b));
+  $("#grid").classList.toggle("hidden", view !== "grid"); $("#hud").classList.toggle("hidden", view === "grid"); $("#globe").style.visibility = view === "grid" ? "hidden" : "visible";
+  renderGrid();
+});
+function renderGrid() {
+  if (view !== "grid") return;
+  $("#grid").innerHTML = PEOPLE.map(p => `
+    <div class="tile ${p.id === speakingId ? "speaking" : ""} ${whisperSet.has(p.id) ? "whisper" : ""}" data-id="${p.id}" onclick="openProfile('${p.id}')">
+      ${mediaHTML(p) || `<div class="ava" style="${avaStyle(p)}">${initials(p.name)}</div>`}
+      <div class="tname">${p.muted || (p.me && $("#cMic").classList.contains("off")) ? `<span class="off">${ic("mic")}</span>` : ""}${p.me ? myNick + " (вы)" : p.name}</div>
+      <div class="tplace">${p.place.split(",")[0]}</div>
+    </div>`).join("");
+  attachStreams($("#grid"));
+}
+function randomSpeaker() {
+  const others = PEOPLE.filter(p => !p.me && !p.muted);
+  const p = Math.random() < 0.15 ? null : others[Math.floor(Math.random() * others.length)];
+  speakingId = p ? p.id : null;
+  globe.ringsData(p ? [{ lat: p.lat, lng: p.lng }] : []);
+  document.querySelectorAll(".marker, .person, .tile").forEach(m => m.classList.toggle("speaking", m.dataset.id === speakingId));
+  $("#nowSpeaking").innerHTML = p
+    ? `<div class="bars"><i></i><i></i><i></i></div><b>${p.name}</b><span class="q">${PHRASES[Math.floor(Math.random() * PHRASES.length)]}</span>`
+    : `<span class="q">Никто не говорит</span>`;
+  hud();
+}
+function hud() {
+  const sp = PEOPLE.find(p => p.id === speakingId);
+  $("#hud").innerHTML = `Nodes <b>${PEOPLE.length}</b><br>Signal <b>${sp ? sp.place : "—"}</b><br>Whisper <b>${whisperSet.size ? "on" : "off"}</b>`;
+}
+function tick() {
+  const s = Math.floor((Date.now() - startTs) / 1000);
+  $("#timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  agendaTick();
+}
+
+/* агенда: мок-таймеры, 1 сек = 1 сек */
+const AGENDA = [{ t: "Что успели", m: 60 }, { t: "Демо фичей", m: 90 }, { t: "Блокеры", m: 45 }, { t: "Планы до финала", m: 60 }];
+let agIdx = 0, agLeft = AGENDA[0].m;
+const mmss = x => (x < 0 ? "+" : "") + String(Math.floor(Math.abs(x) / 60)).padStart(2, "0") + ":" + String(Math.abs(x) % 60).padStart(2, "0");
+function agendaTick() {
+  if (agIdx >= AGENDA.length) { $("#agendaTag").textContent = "Повестка закрыта"; return; }
+  agLeft--;
+  const tag = $("#agendaTag");
+  tag.textContent = `${AGENDA[agIdx].t} · ${mmss(agLeft)}`; tag.classList.toggle("over", agLeft < 0);
+  renderAgenda();
+}
+function nextAgenda() { agIdx++; if (agIdx < AGENDA.length) agLeft = AGENDA[agIdx].m; agendaTick(); }
+function renderAgenda() {
+  const el = document.getElementById("agendaList"); if (!el) return;
+  el.innerHTML = AGENDA.map((a, i) => `<div class="${i < agIdx ? "done" : i === agIdx ? "cur" + (agLeft < 0 ? " over" : "") : ""}"><span>${a.t}</span><span>${i === agIdx ? mmss(agLeft) : mmss(a.m)}</span></div>`).join("");
+}
+
+/* ===================== PEOPLE / PROFILE ===================== */
+function renderPeople() {
+  $("#tab-people").innerHTML = `<div class="sec-title">В созвоне · ${PEOPLE.length}</div>` + PEOPLE.map(p => `
+    <div class="person ${p.id === speakingId ? "speaking" : ""}" data-id="${p.id}" onclick="openProfile('${p.id}')">
+      <div class="ava" style="${avaStyle(p)}">${initials(p.name)}</div>
+      <div><div class="nm">${p.name}${p.me ? ' <span class="muted">(вы)</span>' : ""}</div><div class="lc">${p.place}</div></div>
+      <div class="r" title="Чистота ковра">${Math.round(100 - carpets[p.id])}%</div>
+    </div>`).join("");
+}
+
+function openProfile(id) {
+  const p = PEOPLE.find(x => x.id === id); openProfileId = id;
+  globe.controls().autoRotate = false;
+  globe.pointOfView({ lat: p.lat - 8, lng: p.lng - 25, altitude: 1.6 }, 1200);
+  const card = $("#profile"); card.classList.remove("hidden");
+  card.innerHTML = `
+    <button class="p-close" onclick="closeProfile()">${ic("x")}</button>
+    <div class="p-head"><div class="ava" style="${avaStyle(p)}">${initials(p.name)}</div>
+      <div><div class="p-name">${p.name}</div><div class="muted">${p.status}</div></div></div>
+    <div class="p-loc">${ic("pin")} ${p.place}</div>
+    ${p.me ? "" : `<div class="p-actions"><button class="btn primary" onclick="wave('${p.id}')">Помахать</button><button class="btn" onclick="dm('${p.id}')">Шепнуть</button></div>`}
+    <div class="carpet-head"><span>Ковёр</span><span class="muted" id="cPct"></span></div>
+    <div class="carpet" id="carpet"></div>
+    <div class="meter"><i id="cMeter"></i></div>
+    <div class="hint">Кликайте по ковру, чтобы выбить пыль. Итоги — в конце созвона.</div>`;
+  drawCarpet();
+  $("#carpet").onclick = hitCarpet;
+}
+function closeProfile() { $("#profile").classList.add("hidden"); openProfileId = null; globe.controls().autoRotate = true; }
+
+function drawCarpet() {
+  const c = $("#carpet"); if (!c) return;
+  if (!c.dataset.seeded) {
+    c.dataset.seeded = 1;
+    for (let i = 0; i < 18; i++) {
+      const d = document.createElement("div"); d.className = "dirt"; const s = 18 + Math.random() * 36;
+      Object.assign(d.style, { width: s + "px", height: s + "px", left: Math.random() * 90 + "%", top: Math.random() * 80 + "%" });
+      d.dataset.th = (i / 18) * 100; c.appendChild(d);
+    }
+  }
+  const dirt = carpets[openProfileId];
+  c.querySelectorAll(".dirt").forEach(d => d.style.opacity = dirt > +d.dataset.th ? 1 : 0);
+  $("#cPct").textContent = `чистота ${Math.round(100 - dirt)}%`;
+  $("#cMeter").style.width = (100 - dirt) + "%";
+}
+function hitCarpet(e) {
+  const c = e.currentTarget, r = c.getBoundingClientRect();
+  carpets[openProfileId] = Math.max(0, carpets[openProfileId] - 3);
+  cleaners[myNick] = (cleaners[myNick] || 0) + 1;
+  const puff = document.createElement("div"); puff.className = "puff";
+  puff.style.left = (e.clientX - r.left - 5) + "px"; puff.style.top = (e.clientY - r.top - 5) + "px";
+  c.appendChild(puff); setTimeout(() => puff.remove(), 500);
+  c.classList.remove("hit"); void c.offsetWidth; c.classList.add("hit");
+  drawCarpet();
+}
+function botsCleanAndDirty() {
+  PEOPLE.forEach(p => { carpets[p.id] = Math.min(100, carpets[p.id] + Math.random() * 1.2); });
+  const bots = PEOPLE.filter(p => !p.me), bot = bots[Math.floor(Math.random() * bots.length)];
+  const target = PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+  carpets[target.id] = Math.max(0, carpets[target.id] - 4);
+  cleaners[bot.name] = (cleaners[bot.name] || 0) + Math.ceil(Math.random() * 3);
+  if (openProfileId) drawCarpet();
+  renderPeople();
+}
+function wave(id) { const p = PEOPLE.find(x => x.id === id); addMsg("Система", `${myNick} помахал(а) ${p.name}`); toast("👋"); }
+function dm(id) { whisperSet = new Set([id]); startWhisper(); switchTab("whisper"); }
+
+/* ===================== SIDEBAR ===================== */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+function switchTab(t) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  ["people", "chat", "whisper", "fun"].forEach(x => $("#tab-" + x).classList.toggle("hidden", x !== t));
+}
+function seedChat() {
+  addMsg("Катя", "всем привет, начинаем через минуту");
+  addMsg("Дима", "кто опять мне ковёр запачкал");
+  addMsg("Артём", "гляньте новый редизайн маскота");
+}
+function addMsg(who, text, wh) {
+  const d = document.createElement("div"); d.className = "msg";
+  d.innerHTML = `<div class="who">${who}${wh ? "<em>шёпотом</em>" : ""}</div><div class="tx">${text}</div>`;
+  $("#chatLog").appendChild(d); $("#tab-chat").scrollTop = 1e9;
+}
+$("#chatSend").onclick = sendChat;
+$("#chatInput").onkeydown = e => e.key === "Enter" && sendChat();
+function sendChat() {
+  const v = $("#chatInput").value.trim(); if (!v) return;
+  addMsg(myNick, v, whisperSet.size > 0); $("#chatInput").value = ""; switchTab("chat");
+}
+
+let mainVol = 35;
+function renderWhisperTab() {
+  $("#tab-whisper").innerHTML = `
+    <div class="card">
+      <h3>Шёпот во время синка <span class="badge live">live</span></h3>
+      <p>Говорите с выбранными людьми, не выходя из созвона. Основного спикера слышно тише, вас — только вашей группе.</p>
+      <div class="w-list">${PEOPLE.filter(p => !p.me).map(p => `
+        <label><div class="ava" style="${avaStyle(p)}">${initials(p.name)}</div>${p.name}<input type="checkbox" value="${p.id}" ${whisperSet.has(p.id) ? "checked" : ""}></label>`).join("")}</div>
+      <div class="slider-row">Спикер <input type="range" min="0" max="100" value="${mainVol}" oninput="mainVol=this.value; this.nextElementSibling.textContent=this.value+'%'; updateBanner()"><span>${mainVol}%</span></div>
+      <button class="btn primary block" onclick="readWhisper()">${whisperSet.size ? "Обновить группу" : "Начать шёпот"}</button>
+    </div>`;
+}
+function readWhisper() {
+  whisperSet = new Set([...document.querySelectorAll("#tab-whisper input[type=checkbox]:checked")].map(i => i.value));
+  whisperSet.size ? startWhisper() : stopWhisper();
+}
+function startWhisper() {
+  renderWhisperTab(); updateBanner();
+  document.querySelectorAll(".marker").forEach(m => m.classList.toggle("whisper", whisperSet.has(m.dataset.id) || m.dataset.id === "me"));
+  renderGrid(); $("#chatInput").placeholder = "Сообщение группе шёпота"; $("#cWhisper").classList.add("on"); hud();
+}
+function stopWhisper() {
+  whisperSet.clear(); renderWhisperTab(); $("#wBanner").classList.add("hidden");
+  document.querySelectorAll(".marker").forEach(m => m.classList.remove("whisper"));
+  renderGrid(); $("#chatInput").placeholder = "Сообщение всем"; $("#cWhisper").classList.remove("on"); hud();
+}
+function updateBanner() {
+  if (!whisperSet.size) return;
+  const names = [...whisperSet].map(id => PEOPLE.find(p => p.id === id).name).join(", ");
+  const b = $("#wBanner"); b.classList.remove("hidden");
+  b.innerHTML = `<span class="dot"></span>Шёпот: ${names} <span class="muted">· спикер ${mainVol}%</span><button class="btn" onclick="stopWhisper()">Завершить</button>`;
+}
+
+function renderFunTab() {
+  const f = (t, p) => `<div class="card"><h3>${t} <span class="badge">скоро</span></h3><p>${p}</p></div>`;
+  $("#tab-fun").innerHTML = `
+    <div class="card"><h3>Чистка ковров <span class="badge live">live</span></h3>
+      <p>У каждого участника свой ковёр. Откройте профиль и выбивайте пыль. В конце — самый чистый ковёр и лучший чистильщик.</p>
+      <button class="btn block" onclick="openProfile(PEOPLE[1+Math.floor(Math.random()*(PEOPLE.length-1))].id)">Почистить случайный ковёр</button></div>
+    <div class="card"><h3>Таймер повестки <span class="badge live">live</span></h3>
+      <p>У каждой темы свой таймер, перебор подсвечивается красным и в топбаре.</p>
+      <div class="agenda" id="agendaList"></div>
+      <button class="btn block" onclick="nextAgenda()">Следующая тема</button></div>
+    ${f("Фича из спеки", "Слот под следующую фичу команды.")}`;
+}
+
+/* ===================== CONTROLS ===================== */
+$("#cCam").onclick = () => toggleMyCam(!myStream);
+["#cMic", "#cScreen"].forEach(s => $(s).onclick = e => e.currentTarget.classList.toggle("off"));
+$("#cHand").onclick = e => e.currentTarget.classList.toggle("on");
+$("#cReact").onclick = () => $("#reactBar").classList.toggle("hidden");
+$("#reactBar").onclick = e => { if (e.target.tagName === "BUTTON") { toast(e.target.textContent); $("#reactBar").classList.add("hidden"); } };
+$("#cWhisper").onclick = () => switchTab("whisper");
+$("#cGlobe").onclick = () => { closeProfile(); globe.pointOfView({ lat: 25, lng: 40, altitude: 2.4 }, 1000); };
+function toast(em) {
+  for (let i = 0; i < 4; i++) setTimeout(() => {
+    const d = document.createElement("div"); d.className = "float-emoji"; d.textContent = em;
+    d.style.left = 35 + Math.random() * 30 + "%"; $("#stage").appendChild(d); setTimeout(() => d.remove(), 2200);
+  }, i * 120);
+}
+
+$("#cLeave").onclick = () => {
+  const ranked = [...PEOPLE].sort((a, b) => carpets[a.id] - carpets[b.id]);
+  const best = Object.entries(cleaners).sort((a, b) => b[1] - a[1]);
+  const [bc, bh] = best[0] || ["—", 0];
+  const bcP = PEOPLE.find(p => p.name === bc) || { name: bc, color: AV[1] };
+  const top = ranked[0];
+  $("#results").classList.remove("hidden");
+  $("#results").innerHTML = `<div class="modal">
+    <h2>Созвон завершён</h2><div class="sub">${$("#timer").textContent} · ${PEOPLE.length} участников</div>
+    <div class="awards">
+      <div class="award"><div class="t">Самый чистый ковёр</div><div class="row"><div class="ava" style="${avaStyle(top)}">${initials(top.name)}</div>${top.name}</div><div class="val">${Math.round(100 - carpets[top.id])}% чистоты</div></div>
+      <div class="award"><div class="t">Лучший чистильщик</div><div class="row"><div class="ava" style="${avaStyle(bcP)}">${initials(bcP.name)}</div>${bcP.name}</div><div class="val">${bh} ударов</div></div>
+    </div>
+    <div class="lb">${ranked.map((p, i) => `<div><span>${i + 1}. ${p.name}</span><span>${Math.round(100 - carpets[p.id])}%</span></div>`).join("")}</div>
+    <button class="btn primary block" onclick="location.reload()">Новый созвон</button></div>`;
+};
+</script>
+</body>
+</html>
