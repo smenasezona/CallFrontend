@@ -22,6 +22,7 @@ html[data-vibe="chaos"] {
 
 /* ---------- тосты ---------- */
 .sh-toasts { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
+body:has(#screen:not(.hidden)) .sh-toasts { top: auto; bottom: 132px; flex-direction: column-reverse; }
 .sh-toast { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 8px 14px; max-width: 420px;
   box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: sh-in .2s var(--ease-out); transition: opacity .3s, transform .3s; }
 .sh-toast.out { opacity: 0; transform: translateY(-6px); }
