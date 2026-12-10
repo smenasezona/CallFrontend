@@ -11,6 +11,7 @@ import { enterQuests, installQuests } from './quests.js';
 import { combo, enterStickers, installStickers, spam } from './stickers.js';
 import { checkMe, enterThrows, installThrows, rollCall } from './throws.js';
 import { installBattery } from './battery.js';
+import { installDemo } from './demo.js';
 import { enterXP, installXP } from './xp.js';
 
 installBattery();
@@ -24,6 +25,7 @@ installQuests();
 installGames();
 installAttention();
 installRecap();
+installDemo();
 
 wrap('enterRoom', () => {
   enterStickers();

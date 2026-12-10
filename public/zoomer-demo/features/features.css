@@ -529,3 +529,31 @@ html { scrollbar-color: var(--line-strong) transparent; accent-color: var(--blue
   padding: 8px 14px; font-size: 13px; line-height: 1.4; text-align: center; pointer-events: none; animation: sh-in .18s var(--ease-out); }
 .sh-say[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .sh-say { animation: none; } }
+
+/* ---------- сценарий демо (панель ведущего, клавиша D) ---------- */
+.sh-demo { position: fixed; left: 16px; bottom: 96px; z-index: 130; width: 300px; max-height: calc(100vh - 180px); display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+body.sh-ended .sh-demo { left: auto; right: 16px; bottom: 16px; }
+.sh-demo header { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 14px; }
+.sh-demo header b { font-size: 14px; font-weight: 600; }
+.sh-demo header .muted { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sh-demo-bar { height: 3px; margin: 0 14px 4px; background: var(--surface-subtle); border-radius: 2px; overflow: hidden; }
+.sh-demo-bar i { display: block; height: 100%; background: var(--blue); transition: width .3s var(--ease-out); }
+.sh-demo ol { list-style: none; margin: 0; padding: 4px 8px 8px; overflow-y: auto; flex: 1; }
+.sh-demo .ch { font-size: 11px; color: var(--quiet); padding: 10px 6px 4px; }
+.sh-demo .step { display: grid; grid-template-columns: 24px 1fr; align-items: center; column-gap: 4px; border-radius: var(--radius); }
+.sh-demo .step.sh-dcur { background: var(--surface-light); }
+.sh-demo .mark { width: 24px; height: 28px; display: grid; place-items: center; color: var(--quiet); }
+.sh-demo .mark svg.i { width: 15px; height: 15px; }
+.sh-demo .step.sh-ddone .mark { color: var(--green, #3DDC84); }
+.sh-demo .go { text-align: left; padding: 6px 6px 6px 2px; font-size: 13px; color: var(--text); border-radius: var(--radius); }
+.sh-demo .step.sh-ddone:not(.sh-dcur) .go { color: var(--muted); }
+.sh-demo .go:hover:not(:disabled) { color: var(--blue-hover); }
+.sh-demo .go:disabled { color: var(--quiet); cursor: default; }
+.sh-demo .step p { grid-column: 2; margin: 0 6px 8px 2px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.sh-demo footer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.sh-demo footer .btn { flex: 1; height: 32px; }
+.sh-demo kbd { font: 600 10px Inter, system-ui; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 6px; opacity: .7; }
+.sh-spot { outline: 2px solid var(--blue); outline-offset: 3px; animation: sh-spot 1.2s ease-in-out 2; }
+@keyframes sh-spot { 50% { outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .sh-spot { animation: none; } .sh-demo-bar i { transition: none; } }

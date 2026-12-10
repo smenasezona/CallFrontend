@@ -51,7 +51,7 @@ function renderPop() {
   pop.innerHTML = `
     <div class="sh-xp-head"><b>Уровень ${lv.n}</b><span class="muted">до ${lv.n + 1}-го — ${left} XP</span></div>
     <div class="sh-xp-bar"><i style="width:${lv.pct}%"></i></div>
-    <div class="sh-xp-bal"><b>${S.xp} XP</b><span class="muted">на балансе · тратится на метеориты сверх лимита, кристаллы и силовое поле</span></div>
+    <div class="sh-xp-bal"><b>${S.xp} XP</b><span class="muted">на балансе · тратится на метеориты сверх лимита, силовое поле и ставки</span></div>
     <h4>За эту встречу</h4>
     ${history.length ? `<ul class="sh-xp-hist">${history.slice(-8).reverse().map((x) => `<li><span class="${x.n < 0 ? 'minus' : 'plus'}">${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}</span>${esc(x.why)}</li>`).join('')}</ul>` : '<p class="muted">Пока ничего. Отбей метеорит или возьми квест.</p>'}
     <h4>Ачивки · ${S.achievements.size} из ${Object.keys(ACH).length}</h4>
