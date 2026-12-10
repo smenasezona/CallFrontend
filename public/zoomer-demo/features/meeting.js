@@ -7,18 +7,18 @@ import { $, SEED, emit, esc, icon, me, person, rng } from './core.js';
 /** Реплики по пунктам повестки (AGENDA в демке). gist — суть для пересказа, to: 'me' — вопрос тебе. */
 const SCRIPT = {
   'Что успели': [
-    { by: 'katya', text: 'Так, по кругу: кто что успел со вторника?', gist: 'Катя открыла круг: кто что успел' },
+    { by: 'katya', text: 'Так, коллеги, по кругу: кто что успел со вторника?', gist: 'Катя открыла круг: кто что успел' },
     { by: 'gosha', text: 'Вы меня слышите? У меня что-то с микрофоном', gist: 'У Гоши барахлил микрофон' },
-    { by: 'timur', text: 'Я допилил авторизацию, осталось прикрутить сброс пароля', gist: 'Тимур закончил авторизацию, впереди сброс пароля' },
-    { by: 'vika', text: 'Дизайн-система собрана, кнопки и инпуты уже в Фигме', gist: 'Вика собрала дизайн-систему: кнопки и инпуты в Фигме' },
-    { by: 'artem', text: 'Маскот в скафандре готов, анимации тоже', gist: 'Артём доделал маскота в скафандре' },
+    { by: 'timur', text: 'Я допилил авторизацию, по факту осталось прикрутить сброс пароля', gist: 'Тимур закончил авторизацию, впереди сброс пароля' },
+    { by: 'vika', text: 'Дизайн-система собрана, кнопки и инпуты уже в Фигме. Могу пошарить экран', gist: 'Вика собрала дизайн-систему: кнопки и инпуты в Фигме' },
+    { by: 'artem', text: 'Маскот в скафандре готов, анимации тоже. Велосипед изобретать не пришлось', gist: 'Артём доделал маскота в скафандре' },
     { by: 'roma', text: '{me}, а у тебя было время глянуть макет онбординга?', gist: 'Рома спрашивает тебя про макет онбординга', to: 'me', draft: 'Да, макет посмотрен — два комментария прямо в нём' },
     { by: 'lena', text: 'Я переписала тексты на лендинге, стало короче вдвое. {me}, вычитаешь до завтра?', gist: 'Лена сократила тексты лендинга вдвое и просит тебя вычитать', to: 'me', draft: 'Да, вычитаю сегодня вечером',
       commitment: { title: 'Вычитать тексты лендинга', assignees: ['me'], due: 'завтра', reward: 10, kind: 'side' } },
-    { by: 'dima', text: 'А я весь день чинил сборку, она падала на CI', gist: 'Дима чинил упавшую сборку на CI' },
+    { by: 'dima', text: 'А я весь день чинил сборку, она падала на CI. Хотя это не моя зона ответственности', gist: 'Дима чинил упавшую сборку на CI' },
     { by: 'dima', text: 'Допишу проверку сборки до завтра, чтобы такое не повторялось', gist: 'Дима допишет проверку сборки',
       commitment: { title: 'Проверка сборки на CI', assignees: ['dima'], due: 'завтра', reward: 25, kind: 'side' } },
-    { by: 'katya', text: 'Окей, по прогрессу норм, двигаемся дальше', gist: 'По прогрессу всё в порядке' },
+    { by: 'katya', text: 'Окей, логично. Давайте зафиксируем и двигаемся дальше', gist: 'По прогрессу всё в порядке' },
   ],
   'Демо фичей': [
     { by: 'katya', text: 'Теперь демо. Тимур, покажешь форму?', gist: 'Перешли к демо, начал Тимур' },
@@ -38,7 +38,7 @@ const SCRIPT = {
       commitment: { title: 'Выдать Диме доступ к логам', assignees: ['kirill'], due: 'сегодня', reward: 10, kind: 'side' } },
     { by: 'yura', text: 'У меня не сходятся цифры в аналитике, разбираюсь', gist: 'Юра разбирается с цифрами в аналитике' },
     { by: 'lena', text: 'Нам всё ещё не согласовали тексты от юристов', gist: 'Тексты от юристов ещё не согласованы' },
-    { by: 'roma', text: 'Юристов беру на себя, дожму до пятницы', gist: 'Рома дожмёт юристов до пятницы',
+    { by: 'roma', text: 'Юристов беру на себя, дедлайн — пятница', gist: 'Рома дожмёт юристов до пятницы',
       commitment: { title: 'Согласовать тексты с юристами', assignees: ['roma'], due: 'пт', reward: 50, kind: 'main' } },
   ],
   'Планы до финала': [
@@ -51,7 +51,7 @@ const SCRIPT = {
       commitment: { title: 'Сценарий демо для жюри', assignees: ['me'], due: 'чт', reward: 50, kind: 'main' } },
     { by: 'artem', text: 'Я запишу видео с маскотом для презентации', gist: 'Артём запишет видео с маскотом',
       commitment: { title: 'Видео с маскотом', assignees: ['artem'], due: 'пт', reward: 25, kind: 'side' } },
-    { by: 'katya', text: 'Супер. Созвон в пятницу в это же время', gist: 'Следующий созвон — в пятницу в это же время' },
+    { by: 'katya', text: 'Супер. Роадмап обновим на следующей неделе, синканёмся в пятницу', gist: 'Следующий созвон — в пятницу в это же время' },
   ],
 };
 
@@ -102,7 +102,16 @@ export function retroErase(seconds) {
 
 /* ---------- говорящий по сценарию ---------- */
 const r = rng(`${SEED}-script`);
-const SMALLTALK_BY = ['gosha', 'nika', 'sasha', 'yura', 'artem', 'dima'];
+const SMALLTALK = [
+  { by: 'gosha', text: 'Коллеги, давайте по-быстрому, у меня через десять минут ещё созвон' },
+  { by: 'nika', text: 'Ты пропадаешь, повтори последнее?' },
+  { by: 'sasha', text: 'Кто ведёт заметки? У меня руки заняты' },
+  { by: 'yura', text: 'Вернёмся к этому позже, ок?' },
+  { by: 'artem', text: 'Синканёмся после созвона, покажу анимации' },
+  { by: 'dima', text: 'У тебя микрофон выключен, кстати' },
+  { by: 'polina', text: 'Я быстро: в макете поехал отступ' },
+  { by: 'lena', text: 'Тут нужна синергия дизайна и текстов' },
+];
 const cursor = {};
 
 function nextLine() {
@@ -114,17 +123,18 @@ function nextLine() {
   // Пункт повестки исчерпан, а ведущий не переключил: болтовня не по делу.
   if (cursor[topic] >= lines.length) {
     if (r() < 0.5) return null;
-    const by = SMALLTALK_BY[Math.floor(r() * SMALLTALK_BY.length)];
-    const text = PHRASES[Math.floor(r() * PHRASES.length)]; // eslint-disable-line no-undef
-    return { by, text, gist: 'Поболтали не по повестке', topic };
+    const small = SMALLTALK[(cursor[topic]++ - lines.length) % SMALLTALK.length];
+    return { ...small, gist: 'Поболтали не по повестке', topic };
   }
   const line = lines[cursor[topic]];
   cursor[topic]++;
   return { ...line, topic };
 }
 
-export function speak() {
-  const line = nextLine();
+export const speak = () => voice(nextLine());
+
+/** Реплика вне очереди сценария: например, опоздавший здоровается. */
+export function voice(line) {
   const found = line && person(line.by);
   const p = found ?? null;
   // По сценарию человеку есть что сказать — он включает микрофон.
@@ -140,7 +150,7 @@ export function speak() {
   }
   const nick = me()?.name || 'ты';
   const text = line.text.replace('{me}', nick);
-  const entry = { t: Date.now(), by: p.id, text, gist: line.gist, topic: line.topic, to: line.to, draft: line.draft, answers: line.answers, commitment: line.commitment, offrecord: OFF.on };
+  const entry = { t: Date.now(), by: p.id, text, gist: line.gist, topic: line.topic ?? topicNow(), to: line.to, draft: line.draft, answers: line.answers, commitment: line.commitment, offrecord: OFF.on };
   transcript.push(entry);
   $('#nowSpeaking').innerHTML = `<div class="bars"><i></i><i></i><i></i></div><b>${esc(p.name)}</b>` +
     (OFF.on ? `<span class="q sh-il">${icon('eye-off')}не для протокола</span>` : `<span class="q">${esc(text)}</span>`);

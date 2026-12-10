@@ -1,6 +1,8 @@
 // Точка входа фич Шмяка: модули ставят свои обёртки до того, как пользователь войдёт в комнату.
 import { $, h, wrap } from './core.js';
 import { installAnon, mountAnon } from './anon.js';
+import { enterAttention, installAttention, mountBingo, startBet, startPulse } from './attention.js';
+import { enterGames, installGames, lateArrival, playGame } from './games.js';
 import { enterHuh, installHuh } from './huh.js';
 import { enterMascot } from './mascot.js';
 import { installMeeting } from './meeting.js';
@@ -19,6 +21,8 @@ installHuh();
 installAnon();
 installXP();
 installQuests();
+installGames();
+installAttention();
 
 wrap('enterRoom', () => {
   enterStickers();
@@ -28,10 +32,28 @@ wrap('enterRoom', () => {
   enterOffrecord();
   enterXP();
   enterQuests();
+  enterGames();
+  enterAttention();
+  mountStickerCard();
   mountThrowCard();
   mountAnon();
-  mountStickerCard();
+  mountGamesCard();
+  mountBingo();
 });
+
+function mountGamesCard() {
+  const card = h(`<div class="card" id="sh-fun-games">
+    <h3>Мини-игры и внимание <span class="badge live">live</span></h3>
+    <p>Пока ждём опоздавшего — тотализатор и игры в лобби. Ставка на пункт повестки и пульс-опрос включаются сами, но их можно запустить и вручную.</p>
+    <div class="sh-row"><button class="btn" data-g="duel">Реакция-дуэль</button><button class="btn" data-g="quiz">Чья цитата?</button></div>
+    <div class="sh-row"><button class="btn" data-bet>Ставка</button><button class="btn" data-pulse>Пульс-опрос</button><button class="btn" data-late>Кирилл заходит</button></div>
+  </div>`);
+  card.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => playGame(b.dataset.g)));
+  card.querySelector('[data-bet]').onclick = startBet;
+  card.querySelector('[data-pulse]').onclick = startPulse;
+  card.querySelector('[data-late]').onclick = lateArrival;
+  $('#tab-fun').prepend(card);
+}
 
 function mountStickerCard() {
   const card = h(`<div class="card" id="sh-fun-stickers">
