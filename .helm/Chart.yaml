@@ -1,0 +1,4 @@
+apiVersion: v2
+name: callfrontend
+description: call.mymeet.ai, анонимная видеосвязь на LiveKit
+version: 0.1.0

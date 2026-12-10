@@ -1,0 +1,14 @@
+{{- if eq (include "callfrontend.env" (dict "env" .Values.env "map" .Values.monitoring.dashboard)) "true" }}
+# Дашборд Grafana «call.mymeet.ai»: sidecar Grafana в prometheus-stack подхватывает ConfigMap с меткой
+# grafana_dashboard=1. Дашборд один на оба окружения (переключатель env внутри), поэтому ConfigMap
+# рендерится только там, где monitoring.dashboard = true. Источник: .helm/dashboards/call.json.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-grafana-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  call.json: |-
+{{ .Files.Get "dashboards/call.json" | indent 4 }}
+{{- end }}

@@ -1,0 +1,479 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* color-scheme и цвета светлой/тёмной темы задаёт плагин в tailwind.config.ts */
+  /* Inter Variable из @fontsource-variable/inter (см. app/layout.tsx) */
+  --font-inter: 'Inter Variable';
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Тема LiveKit в токенах mymeet.ai. Селектор тот же, что у темы default,
+ * файл подключается после стилей LiveKit, поэтому значения перекрываются каскадом.
+ * Цвета берутся из tailwind.config.ts через theme(), чтобы токен менялся в одном месте;
+ * это CSS-переменные, поэтому светлая и тёмная тема переключаются вслед за системной.
+ * Белый (theme('colors.white')) — текст на синем, красном и на тёмных подписях плиток,
+ * он одинаковый в обеих темах.
+ * Оттенки danger2-4 и connection-good есть только у LiveKit, в палитре mymeet их нет.
+ */
+[data-lk-theme='default'] {
+  color-scheme: light dark;
+  --lk-bg: theme('colors.canvas.DEFAULT');
+  --lk-bg2: theme('colors.canvas.footer');
+  --lk-bg3: theme('colors.line.DEFAULT');
+  --lk-bg4: theme('colors.line.strong');
+  --lk-bg5: theme('colors.ink.disabled');
+  --lk-fg: theme('colors.ink.DEFAULT');
+  --lk-fg2: theme('colors.ink.DEFAULT');
+  --lk-fg3: theme('colors.ink.slate');
+  --lk-fg4: theme('colors.ink.slate');
+  --lk-fg5: theme('colors.ink.muted');
+  --lk-border-color: theme('colors.line.DEFAULT');
+  --lk-accent-fg: theme('colors.white');
+  --lk-accent-bg: theme('colors.action.DEFAULT');
+  --lk-accent2: theme('colors.action.hover');
+  --lk-accent3: theme('colors.action.pressed');
+  --lk-accent4: theme('colors.tint.blue');
+  --lk-danger-fg: theme('colors.white');
+  --lk-danger: theme('colors.danger');
+  --lk-danger2: #b82e2e;
+  --lk-danger3: #a32929;
+  --lk-danger4: #8f2424;
+  --lk-success-fg: theme('colors.white');
+  --lk-success: theme('colors.success');
+  --lk-control-fg: theme('colors.ink.DEFAULT');
+  --lk-control-bg: theme('colors.canvas.DEFAULT');
+  --lk-control-hover-bg: theme('colors.canvas.card');
+  --lk-control-active-bg: theme('colors.canvas.footer');
+  --lk-control-active-hover-bg: theme('colors.line.DEFAULT');
+  --lk-connection-excellent: theme('colors.connection');
+  --lk-connection-good: #f2c300;
+  --lk-connection-poor: theme('colors.danger');
+  --lk-font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  --lk-font-size: 16px;
+  --lk-line-height: 1.4;
+  --lk-border-radius: 4px;
+  --lk-box-shadow: var(--meet-shadow);
+  --lk-drop-shadow: none;
+  --lk-grid-gap: 8px;
+  --lk-control-bar-height: 72px;
+  --lk-chat-header-height: 56px;
+  /* Силуэт участника (Heroicons Solid user) для превью перед входом, см. .lk-camera-off-note */
+  --meet-user-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z'/%3E%3C/svg%3E");
+}
+
+/* Продуктовый интерфейс статичен: переходы мгновенные (правило mymeet-design). */
+[data-lk-theme] *,
+[data-lk-theme] *::after,
+[data-lk-theme] *::before {
+  transition: none !important;
+}
+
+/* Кнопки: белые, с рамкой, без заливки; активное состояние меняет только фон. */
+[data-lk-theme] .lk-button,
+[data-lk-theme] .lk-chat-toggle,
+[data-lk-theme] .lk-start-audio-button {
+  border: 1px solid theme('colors.line.DEFAULT');
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  padding: 0 16px;
+  height: 48px;
+}
+[data-lk-theme] .lk-disconnect-button {
+  height: 48px;
+  padding: 0 16px;
+  font-weight: 500;
+  font-size: 14px;
+  color: theme('colors.danger');
+  border: 1px solid theme('colors.line.DEFAULT');
+}
+[data-lk-theme] .lk-disconnect-button:not(:disabled):hover {
+  color: theme('colors.danger');
+  background-color: theme('colors.canvas.card');
+}
+[data-lk-theme] .lk-button-group-menu > .lk-button {
+  border-left: 0;
+  padding: 0 12px;
+}
+[data-lk-theme] .lk-button[data-lk-source='screen_share'][data-lk-enabled='true'] {
+  color: theme('colors.white');
+  border-color: theme('colors.action.DEFAULT');
+}
+[data-lk-theme] .lk-button[data-lk-source='screen_share'][data-lk-enabled='true'] svg {
+  color: theme('colors.white');
+}
+/* Выключенные микрофон и камера красные, чтобы их было видно сразу (в звонке и в превью). */
+[data-lk-theme] .lk-button[data-lk-source='microphone'][data-lk-enabled='false'],
+[data-lk-theme] .lk-button[data-lk-source='camera'][data-lk-enabled='false'] {
+  color: theme('colors.danger');
+  background-color: theme('colors.tint.red');
+  border-color: theme('colors.tint.redLine');
+}
+[data-lk-theme]
+  .lk-button[data-lk-source='microphone'][data-lk-enabled='false']:not(:disabled):hover,
+[data-lk-theme] .lk-button[data-lk-source='camera'][data-lk-enabled='false']:not(:disabled):hover {
+  background-color: theme('colors.tint.redHover');
+}
+[data-lk-theme] .lk-button[data-lk-source='microphone'][data-lk-enabled='false'] svg,
+[data-lk-theme] .lk-button[data-lk-source='camera'][data-lk-enabled='false'] svg {
+  color: theme('colors.danger');
+}
+/* Кнопка записи (components/RecordButton.tsx): пока идёт запись, красная, как выключенный микрофон. */
+[data-lk-theme] .lk-button[data-meet-recording='true'] {
+  color: theme('colors.danger');
+  background-color: theme('colors.tint.red');
+  border-color: theme('colors.tint.redLine');
+}
+[data-lk-theme] .lk-button[data-meet-recording='true']:not(:disabled):hover {
+  background-color: theme('colors.tint.redHover');
+}
+[data-lk-theme] .lk-button[data-meet-recording] svg {
+  color: theme('colors.ink.slate');
+}
+[data-lk-theme] .lk-button[data-meet-recording='true'] svg {
+  color: theme('colors.danger');
+}
+/* Кнопка субтитров (components/CaptionsButton.tsx): пока они идут, синяя, как подпись в шапке. */
+[data-lk-theme] .lk-button[data-meet-captions] svg {
+  color: theme('colors.ink.slate');
+}
+[data-lk-theme] .lk-button[data-meet-captions='true'] {
+  color: theme('colors.action.DEFAULT');
+  background-color: theme('colors.tint.blue');
+  border-color: theme('colors.action.DEFAULT');
+}
+[data-lk-theme] .lk-button[data-meet-captions='true']:not(:disabled):hover {
+  background-color: theme('colors.tint.blueLight');
+}
+[data-lk-theme] .lk-button[data-meet-captions='true'] svg {
+  color: theme('colors.action.DEFAULT');
+}
+/*
+ * Микрофон говорящего (components/MicLevelIcon.tsx): вторая копия иконки поверх первой,
+ * обрезанная снизу по --mic-level 0..1. Переменную каждый кадр пишет lib/use-mic-level.ts,
+ * сглаживание там же, поэтому transition не нужен.
+ */
+.meet-mic-level {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+[data-lk-theme] .meet-mic-level-fill {
+  position: absolute;
+  inset: 0;
+  color: theme('colors.speaking');
+  clip-path: inset(calc((1 - var(--mic-level, 0)) * 100%) 0 0 0);
+}
+[data-lk-theme] .lk-prejoin .lk-join-button {
+  border-color: theme('colors.action.DEFAULT');
+  height: 48px;
+  font-size: 16px;
+}
+[data-lk-theme] .lk-prejoin .lk-join-button:disabled {
+  background-color: theme('colors.action.disabled');
+  border-color: theme('colors.action.disabled');
+  opacity: 1;
+}
+[data-lk-theme] .lk-form-control {
+  height: 48px;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  border-color: theme('colors.line.strong');
+}
+[data-lk-theme] .lk-form-control::placeholder {
+  color: theme('colors.ink.disabled');
+}
+[data-lk-theme] .lk-form-control:focus {
+  outline: 2px solid theme('colors.action.DEFAULT');
+  outline-offset: 0;
+}
+[data-lk-theme] .lk-prejoin {
+  padding: 24px;
+  gap: 16px;
+}
+
+/* Выпадающее меню устройств: поповер, тень допустима, радиус 4. */
+[data-lk-theme] .lk-device-menu {
+  border-radius: 4px;
+  background-color: theme('colors.canvas.DEFAULT');
+  padding: 8px;
+}
+[data-lk-theme] .lk-device-menu-heading {
+  font-size: 13px;
+  font-weight: 500;
+  color: theme('colors.ink.muted');
+  opacity: 1;
+  padding: 8px;
+}
+[data-lk-theme] .lk-media-device-select li > .lk-button {
+  height: 40px;
+  border: 0;
+  font-weight: 400;
+}
+
+/* Панель управления: 72px, кнопки по центру, без лишнего паддинга на узких экранах */
+[data-lk-theme] .lk-control-bar {
+  height: var(--lk-control-bar-height);
+  padding: 12px 16px;
+  gap: 8px;
+  border-top: 1px solid theme('colors.line.DEFAULT');
+}
+@media (max-width: 767px) {
+  [data-lk-theme] .lk-control-bar {
+    padding: 12px 8px;
+  }
+}
+/* Кнопки звонка только с иконкой: квадрат 48×48 (иконка 20 + 2×13 + рамка). */
+[data-lk-theme] .lk-control-bar .lk-button,
+[data-lk-theme] .lk-control-bar .lk-chat-toggle,
+[data-lk-theme] .lk-control-bar .lk-disconnect-button {
+  position: relative;
+  padding: 0 13px;
+}
+/*
+ * Подпись кнопки звонка: тёмная подсказка над кнопкой при наведении и фокусе с клавиатуры.
+ * Прячем через opacity, а не display/visibility: так текст остаётся именем кнопки.
+ * На тач-экранах наведения нет, подсказку не показываем вовсе.
+ */
+[data-lk-theme] .meet-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: theme('colors.ink.DEFAULT');
+  color: theme('colors.canvas.DEFAULT');
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+[data-lk-theme] .lk-control-bar button:hover > .meet-tooltip,
+[data-lk-theme] .lk-control-bar button:focus-visible > .meet-tooltip {
+  opacity: 1;
+}
+@media (hover: none) {
+  [data-lk-theme] .lk-control-bar button:hover > .meet-tooltip {
+    opacity: 0;
+  }
+}
+/* Без меню устройств кнопка группы снова со всеми скруглениями */
+@media (max-width: 639px) {
+  [data-lk-theme] .lk-button-group > .lk-button:first-child {
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+}
+
+/* Бейдж непрочитанных на кнопке чата */
+[data-lk-theme] .lk-chat-toggle[data-lk-unread-msgs]:not([data-lk-unread-msgs='0'])::after {
+  top: -8px;
+  right: -8px;
+  left: auto;
+  margin: 0;
+  padding: 0;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: theme('colors.white');
+  background: theme('colors.action.DEFAULT');
+}
+
+/* Плитки участников */
+[data-lk-theme] .lk-participant-metadata-item {
+  border-radius: 4px;
+  padding: 6px 8px;
+  gap: 8px;
+  font-size: 13px;
+  color: theme('colors.white');
+}
+[data-lk-theme] .lk-participant-tile {
+  background-color: theme('colors.canvas.footer');
+}
+[data-lk-theme] .lk-participant-tile .lk-focus-toggle-button {
+  border-radius: 4px;
+}
+/* Обводка говорящего: LiveKit рисует её в ::after плитки синим действий, у нас светло-зелёная, как заливка микрофона. */
+[data-lk-theme] .lk-participant-tile[data-lk-speaking='true']::after {
+  border-color: theme('colors.speaking');
+}
+/*
+ * Качество связи: LiveKit прячет индикатор до наведения (кроме poor), а на телефоне
+ * наведения нет. Показываем всегда и красим по уровню, иконка рисуется currentColor.
+ */
+[data-lk-theme] .lk-participant-tile .lk-connection-quality {
+  opacity: 1;
+  padding: 4px;
+}
+[data-lk-theme] .lk-connection-quality[data-lk-quality='excellent'] {
+  color: var(--lk-connection-excellent);
+}
+[data-lk-theme] .lk-connection-quality[data-lk-quality='good'] {
+  color: var(--lk-connection-good);
+}
+[data-lk-theme] .lk-connection-quality[data-lk-quality='poor'] {
+  color: var(--lk-connection-poor);
+}
+
+/*
+ * Плитка без видео: схематичный силуэт участника (components/Avatar.tsx) по центру.
+ * Контейнер показывает LiveKit сам (data-lk-video-muted), размер квадрата считается
+ * от меньшей стороны плитки: 48px на тесной сетке телефона, до 128px на большой плитке.
+ */
+[data-lk-theme] .lk-participant-tile .lk-participant-placeholder {
+  container-type: size;
+}
+[data-lk-theme] .meet-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  width: clamp(48px, 36cqmin, 128px);
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background-color: var(--meet-avatar-light, theme('colors.line.strong'));
+  color: var(--meet-avatar-deep, theme('colors.ink.slate'));
+}
+[data-lk-theme] .lk-participant-tile .lk-participant-placeholder .meet-avatar svg {
+  width: 62%;
+  height: 62%;
+  padding: 0;
+}
+
+/* Тот же силуэт в превью перед входом, когда камера выключена (вместо чёрного поля LiveKit). */
+[data-lk-theme] .lk-prejoin .lk-video-container {
+  background-color: theme('colors.canvas.footer');
+}
+[data-lk-theme] .lk-prejoin .lk-video-container .lk-camera-off-note {
+  position: relative;
+  background-color: theme('colors.canvas.footer');
+}
+[data-lk-theme] .lk-prejoin .lk-camera-off-note > svg {
+  display: none;
+}
+[data-lk-theme] .lk-prejoin .lk-camera-off-note::before,
+[data-lk-theme] .lk-prejoin .lk-camera-off-note::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 96px;
+  height: 96px;
+}
+[data-lk-theme] .lk-prejoin .lk-camera-off-note::before {
+  border-radius: 4px;
+  background-color: var(--meet-avatar-light, theme('colors.line.strong'));
+}
+[data-lk-theme] .lk-prejoin .lk-camera-off-note::after {
+  background-color: var(--meet-avatar-deep, theme('colors.ink.slate'));
+  -webkit-mask: var(--meet-user-icon) center / 62% no-repeat;
+  mask: var(--meet-user-icon) center / 62% no-repeat;
+}
+[data-lk-theme] .lk-pagination-indicator {
+  border-radius: 4px;
+}
+[data-lk-theme] .lk-pagination-indicator span {
+  border-radius: 3px;
+}
+[data-lk-theme] .lk-toast {
+  border-radius: 4px;
+}
+
+.lk-video-conference {
+  height: 100%;
+}
+
+/* Страница записи (components/Recorder.tsx): на записи не нужны качество связи и кнопка фокуса. */
+.meet-recorder .lk-connection-quality,
+.meet-recorder .lk-focus-toggle-button {
+  display: none;
+}
+
+/*
+ * Фокус-раскладка (демонстрация экрана или закреплённая плитка): ширина списка участников
+ * слева регулируется ручкой (components/CarouselResizer.tsx). Доля ширины раскладки приходит
+ * процентом в --meet-carousel-width (lib/carousel-width.ts), по умолчанию та же шестая часть,
+ * что у LiveKit (1fr 5fr); границы 160px и половина раскладки держатся и в CSS, чтобы
+ * сохранённое на широком экране значение не ломало узкое окно. Ручка занимает колонку
+ * шириной в промежуток сетки, поэтому у самой сетки column-gap нет. Полоска видна только
+ * при наведении, перетаскивании и фокусе с клавиатуры; область захвата на 3px шире колонки.
+ * На телефоне (до 600px) LiveKit кладёт список под фокус, ручки там нет (MeetingLayout).
+ */
+@media (min-width: 601px) {
+  [data-lk-theme] .lk-focus-layout {
+    grid-template-columns:
+      minmax(0, clamp(160px, var(--meet-carousel-width, 16.667%), 50%))
+      var(--lk-grid-gap)
+      minmax(0, 1fr);
+    column-gap: 0;
+  }
+}
+.meet-resizer {
+  position: relative;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.meet-resizer::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+}
+.meet-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  border-radius: 3px;
+}
+[data-lk-theme] .meet-resizer:hover::after {
+  background-color: theme('colors.line.strong');
+}
+[data-lk-theme] .meet-resizer:focus-visible::after,
+[data-lk-theme] .meet-resizer[data-dragging]::after {
+  background-color: theme('colors.action.DEFAULT');
+}
+/* Пока тянут: курсор на всей раскладке и без выделения подписей */
+.lk-focus-layout:has(.meet-resizer[data-dragging]) {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/*
+ * Цвета аватара: пара из палитры lib/avatar.ts в --meet-avatar-light и --meet-avatar-deep
+ * (задают Avatar и PreJoinScreen через avatarColors). В светлой теме светлый квадрат с
+ * насыщенным силуэтом, в тёмной наоборот, чтобы не было светлого пятна на тёмной плитке.
+ */
+@media (prefers-color-scheme: dark) {
+  [data-lk-theme] .meet-avatar {
+    background-color: var(--meet-avatar-deep, theme('colors.line.strong'));
+    color: var(--meet-avatar-light, theme('colors.ink.slate'));
+  }
+  [data-lk-theme] .lk-prejoin .lk-camera-off-note::before {
+    background-color: var(--meet-avatar-deep, theme('colors.line.strong'));
+  }
+  [data-lk-theme] .lk-prejoin .lk-camera-off-note::after {
+    background-color: var(--meet-avatar-light, theme('colors.ink.slate'));
+  }
+}

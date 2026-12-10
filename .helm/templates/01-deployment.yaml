@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "callfrontend.workload" . }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  replicas: {{ include "callfrontend.env" (dict "env" .Values.env "map" .Values.replicas) }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+      annotations:
+        # Смена переменных окружения перезапускает поды, иначе они живут со старым секретом.
+        checksum/env: {{ include (print $.Template.BasePath "/21-env-secret.yaml") . | sha256sum }}
+    spec:
+      nodeSelector:
+        workload: {{ include "callfrontend.env" (dict "env" .Values.env "map" .Values.nodeWorkload) }}
+      {{- $toleration := include "callfrontend.env" (dict "env" .Values.env "map" .Values.nodeToleration) }}
+      {{- if $toleration }}
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: {{ $toleration }}
+          effect: NoSchedule
+      {{- end }}
+      # Разносим поды по узлам, чтобы падение одной ВМ не уносило всё приложение.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: {{ .Release.Name }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.containerPort }}
+              name: http
+          env:
+            - name: PORT
+              value: {{ .Values.containerPort | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Release.Name }}-env
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          lifecycle:
+            # ingress-nginx должен успеть убрать под из апстримов до SIGTERM, иначе 502 на выкатке.
+            preStop:
+              exec:
+                command: ['sleep', '10']

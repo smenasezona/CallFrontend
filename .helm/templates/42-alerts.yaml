@@ -1,0 +1,60 @@
+{{- if .Values.monitoring.probe.enabled }}
+{{- $host := include "callfrontend.host" . }}
+# Правила алертов по blackbox-пробам (templates/40-probe.yaml). Prometheus из prometheus-stack
+# подхватывает PrometheusRule с меткой release=prometheus-stack, как и Probe. Получателей у
+# Alertmanager стека пока нет: сработавшие алерты видны в Grafana → Alerting и в Alertmanager,
+# при появлении маршрута (Telegram) правила подхватятся без правок. Метка severity для маршрутов.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-alerts
+  labels:
+    release: prometheus-stack
+spec:
+  groups:
+    - name: call-{{ .Values.env }}
+      rules:
+        - alert: CallAppDown
+          expr: probe_success{app="call", env="{{ .Values.env }}", target="app"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            app: call
+            env: {{ .Values.env }}
+          annotations:
+            summary: "{{ $host }} не отвечает"
+            description: "Blackbox-проба https://{{ $host }}/api/health падает 5 минут: ingress, под {{ include "callfrontend.workload" . }} или DNS."
+        - alert: CallAppCertExpiring
+          expr: (probe_ssl_earliest_cert_expiry{app="call", env="{{ .Values.env }}", target="app"} - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+            app: call
+            env: {{ .Values.env }}
+          annotations:
+            summary: "Сертификат {{ $host }} истекает меньше чем через 14 дней"
+            description: "cert-manager в кластере ботов не обновил сертификат: kubectl -n {{ .Release.Namespace }} get certificate."
+{{- if eq (include "callfrontend.env" (dict "env" .Values.env "map" .Values.monitoring.probe.livekit)) "true" }}
+    # LiveKit общий для окружений: правила там же, где проба.
+    - name: call-livekit
+      rules:
+        - alert: LiveKitDown
+          expr: probe_success{app="call", target="livekit"} == 0
+          for: 3m
+          labels:
+            severity: critical
+            app: call
+          annotations:
+            summary: "LiveKit {{ include "callfrontend.livekitHost" . }} не отвечает"
+            description: "Blackbox-проба https://{{ include "callfrontend.livekitHost" . }}/ падает 3 минуты: звонки не создаются. Кластер LiveKit, k8s-call-infra infra/k8s-yc/README.md, шпаргалка."
+        - alert: LiveKitCertExpiring
+          expr: (probe_ssl_earliest_cert_expiry{app="call", target="livekit"} - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+            app: call
+          annotations:
+            summary: "Сертификат LiveKit истекает меньше чем через 14 дней"
+            description: "cert-manager в кластере LiveKit не обновил сертификат сигналинга: kubectl -n livekit get certificate. Сертификат TURN проверить там же."
+{{- end }}
+{{- end }}

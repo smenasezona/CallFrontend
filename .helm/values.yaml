@@ -1,0 +1,138 @@
+# Значения по окружениям, как у BotsService и CalendarService: ключ _default и переопределения
+# dev / prod, выбираются через `pluck .Values.env`. env и тег образа задаёт workflow через --set.
+# Кластер: Kubernetes `livekit` в Yandex Cloud (репозиторий k8s-call-infra, infra/k8s-yc), тот же,
+# где LiveKit и egress; оба окружения в namespace call, релизы call-dev и call-prod. С 2026-12-09;
+# до того кластер VK Cloud ботов (namespace bot-dev / bot-prod), оттуда релизы сняты.
+env: dev
+
+# Реестр mymeet-k8s в Yandex Container Registry. Узлы кластера тянут образы ролью
+# container-registry.images.puller их сервисного аккаунта (terraform в k8s-call-infra), в чарте
+# pull secret не нужен. Пушит workflow ключом сервисного аккаунта с правами только на этот
+# репозиторий (секрет YC_CR_PUSHER_KEY, ключ из `terraform output registry_pusher_key` там же).
+# Путь задаёт workflow (--set image.repository=$REPO, тот же REPO, куда он пушит); здесь он же
+# для helm template руками.
+image:
+  repository: cr.yandex/crp2u89d0h0f91016d6q/callfrontend
+  tag: ""                 # --set image.tag=prod-<sha> | <sha>
+  # Теги никогда не переезжают, узел с образом в реестр не ходит (см. BotsService/values-vk.yaml).
+  pullPolicy: IfNotPresent
+
+containerPort: 3001
+
+replicas:
+  _default: 1
+  prod: 2
+
+# Приложение только раздаёт страницы и выпускает токены, медиа идёт мимо него: в простое 1–2m CPU
+# и около 50 МБ на под. Запросы считаются против узла services кластера LiveKit (2 vCPU, из них
+# около 0,4 уходит системным подам, узел общий с CallManagerService обоих окружений): с 250m на под
+# три пода фронта, два API и два воркера субтитров забивали узел по CPU целиком, и surge-под
+# следующего выката не планировался (FailedScheduling: Insufficient cpu). Запрос здесь — доля
+# узла на случай соседей, а не ожидаемая нагрузка; при росте трафика поднимать вместе с группой
+# узлов (k8s-call-infra, services_node_count / services_node_cores).
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: http
+  periodSeconds: 5
+
+# Размещение на узлах: группа services кластера LiveKit (terraform k8s-call-infra,
+# services_node_count), на ней же call-recorder-service обоих окружений. Узел LiveKit занят SFU,
+# узлы egress приходят и уходят с записями. Taint у группы нет, toleration не нужна (пустая
+# строка = без tolerations).
+nodeWorkload:
+  _default: services
+
+nodeToleration:
+  _default: ""
+
+# A-записи на статический адрес узла LiveKit (terraform output livekit_node_public_ip в
+# k8s-call-infra, он же переменная K8S_YC_NODE_IP там): на нём ingress-nginx кластера слушает
+# 80 и 443 (hostNetwork, без балансировщика), сертификаты выпускает cert-manager по HTTP-01,
+# поэтому DNS должен указывать на узел до первого выката. Записи в GoDaddy руками.
+host:
+  _default: call-test.mymeet.ai
+  prod: call.mymeet.ai
+
+# LiveKit в том же кластере (livekit.mymeet.ai, один для обоих окружений; TURN turn.mymeet.ai
+# LiveKit сообщает клиентам сам). Приложение ходит к нему по внешнему домену, как клиенты:
+# внутренний Service можно взять потом, выигрыш только в обходе ingress на том же узле.
+# Ключ API общий: один набор секретов LIVEKIT_API_KEY / LIVEKIT_API_SECRET, тот же, что в
+# k8s-call-infra и CallManagerService.
+#
+# Хост здесь и в .helm/values.yaml репозитория MyMeetAI/CallManagerService в одном окружении
+# должен совпадать, иначе запись ищет комнату не в том LiveKit. Менять, когда комнат нет:
+# участники идущего звонка остаются в прежнем LiveKit, а новые попадают в новый.
+livekit:
+  host:
+    _default: livekit.mymeet.ai
+  # Ключ API LiveKit: --set livekit.apiKey.<окружение>=... из секретов GitHub
+  apiKey:
+    _default: ""
+  apiSecret:
+    _default: ""
+
+# Сервис записи call-recorder-service (репозиторий CallManagerService), тот же namespace:
+# ходим по внутреннему адресу Service. Его egress открывает страницу записи /recorder этого
+# приложения (RECORDING_TEMPLATE_URL в его values). Логин и пароль Basic auth из секретов
+# CALL_RECORDER_LOGIN_<ENV> / CALL_RECORDER_PASSWORD_<ENV> через --set; пока их нет, приложение
+# считает запись не настроенной и кнопку не показывает.
+recorder:
+  url:
+    _default: ""
+    dev: http://call-recorder-dev.call.svc.cluster.local
+    prod: http://call-recorder-prod.call.svc.cluster.local
+  login:
+    _default: ""
+  password:
+    _default: ""
+
+# Субтитры: кнопка «Субтитры» ходит в тот же сервис, текст делает его воркер субтитров (captions
+# в его values). Непустое значение прячет кнопку (CALL_CAPTIONS_DISABLED) там, где сервис ещё без
+# воркера субтитров: его старая версия отвечает на старт 404, и в приложении это выглядело бы как
+# «В комнате пока никого нет». С 2026-12-08 сервис с субтитрами и на проде, кнопка есть везде.
+captions:
+  disabled:
+    _default: ""
+
+ingress:
+  enabled: true
+  tls:
+    enabled: true
+  # Лимит запросов к /api отдельным Ingress (templates/11-ingress-api.yaml): потолок от потока
+  # запросов на создание ссылок и выпуск токенов, каждый из которых ходит в API LiveKit.
+  # Страницы и статику не трогает. Ключ лимита у ingress-nginx это адрес клиента, и в этом
+  # кластере он его видит: ingress-nginx слушает на узле сам, без балансировщика. То есть лимит
+  # на IP, в отличие от кластера ботов VK, где он был общим на всех (ingress видел адрес
+  # балансировщика, проверено 2026-10-28). Значения оставлены прежние: как потолок они щедрые.
+  rateLimit:
+    enabled: true
+    rps: 20              # в секунду с одного адреса, всплеск до rps × burstMultiplier
+    rpm: 600             # в минуту с одного адреса
+    burstMultiplier: 5
+    # CIDR через запятую, на которые лимит не действует, по окружениям. Пусто = лимит для всех.
+    whitelist:
+      _default: ""
+
+# Мониторинг. В кластере LiveKit нет prometheus-stack: CRD Probe и PrometheusRule и sidecar
+# Grafana для ConfigMap дашборда отсутствуют, поэтому всё выключено, шаблоны остались на случай
+# появления стека (templates/40-probe.yaml, 41-grafana-dashboard.yaml, 42-alerts.yaml,
+# .helm/dashboards/call.json). Без пробы и отдельный Ingress /api/health без лимита
+# (templates/12-ingress-health.yaml) не рендерится: путь остаётся под лимитом /api.
+# В кластере ботов VK (до 2026-12-09) всё это работало через prometheus-stack и grafana.vk.mymeet.ai.
+# Логи подов уходят в Loki через alloy кластера (k8s-call-infra, infra/k8s-yc/k8s/alloy-values.yaml).
+monitoring:
+  probe:
+    enabled: false
+    blackbox: blackbox-exporter-prometheus-blackbox-exporter.monitoring-system:9115
+    livekit:
+      _default: false
+  dashboard:
+    _default: false

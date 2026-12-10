@@ -1,0 +1,10 @@
+# Обновление кластера и автоскейлер узлов выселяют поды не больше чем по одному.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}

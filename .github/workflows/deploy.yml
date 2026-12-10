@@ -1,0 +1,146 @@
+name: Deploy to k8s YC
+
+# Кластер Kubernetes `livekit` в Yandex Cloud (репозиторий k8s-call-infra, infra/k8s-yc), тот же,
+# где LiveKit и egress; namespace call на оба окружения, рядом с call-recorder-service. Раннер
+# `vk`, свой: на общих раннерах GitHub задачи не запускаются с 2026-11-30 (кончился бюджет
+# Actions). Образ уходит в реестр mymeet-k8s Yandex (cr.yandex) ключом сервисного аккаунта из
+# секрета YC_CR_PUSHER_KEY, в кластер helm ходит kubeconfig-ом ServiceAccount deployer namespace
+# call из секрета K8S_YC_KUBECONFIG; оба выдаёт k8s-call-infra (terraform output
+# registry_pusher_key и ./install.sh kubeconfig call, README там, «Сервисы звонков»).
+# До 2026-12-09 деплой шёл в кластер VK Cloud ботов (namespace bot-dev / bot-prod): реестр по
+# внутреннему адресу и kubeconfig раннера, секреты доступа были не нужны.
+# Без веток release и dev: PR в main (открытие и каждый пуш в него) катит feature-ветку
+# на стенд dev, пуш в main (merge PR) катит prod, вручную можно выбрать окружение.
+# Стенд один, на нём последний задеплоенный PR.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Окружение
+        type: choice
+        options: [dev, prod]
+        default: dev
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ inputs.environment || (github.event_name == 'push' && 'prod' || 'dev') }}
+  cancel-in-progress: false
+
+env:
+  REPO: cr.yandex/crp2u89d0h0f91016d6q/callfrontend
+  NAMESPACE: call
+  ENVIRONMENT: ${{ inputs.environment || (github.event_name == 'push' && 'prod' || 'dev') }}
+  # В PR github.sha — это merge-коммит, в теге образа понятнее sha из ветки
+  SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  STAND_URL: ${{ (inputs.environment || (github.event_name == 'push' && 'prod' || 'dev')) == 'prod' && 'https://call.mymeet.ai' || 'https://call-test.mymeet.ai' }}
+
+jobs:
+  # Пока ключ LiveKit или доступы к кластеру и реестру не заведены, деплой пропускается, а не
+  # падает. На том же раннере vk, что и сам деплой: на общих раннерах GitHub задачи не запускаются
+  # с 2026-11-30 (кончился бюджет Actions), и без этой проверки деплой не стартовал вовсе.
+  preflight:
+    runs-on: [vk]
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          HAS_KEY: ${{ secrets.LIVEKIT_API_KEY != '' && secrets.LIVEKIT_API_SECRET != '' }}
+          HAS_CLUSTER: ${{ secrets.K8S_YC_KUBECONFIG != '' && secrets.YC_CR_PUSHER_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ] && [ "$HAS_CLUSTER" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Не заданы секреты LIVEKIT_API_KEY / LIVEKIT_API_SECRET или K8S_YC_KUBECONFIG / YC_CR_PUSHER_KEY, деплой пропущен"
+          fi
+
+  deploy:
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    runs-on: [vk]
+    env:
+      IMAGE_TAG: ${{ (inputs.environment || (github.event_name == 'push' && 'prod' || 'dev')) == 'prod' && format('prod-{0}', github.event.pull_request.head.sha || github.sha) || (github.event.pull_request.head.sha || github.sha) }}
+      # Без HTTP/2 к API кластера, как в install.sh k8s-call-infra: на долгих соединениях helm
+      # --wait падал с «http2: client connection lost» (балансировщик API прежнего кластера VK); у
+      # мастера Yandex такого не видели, флаг для единообразия, вреда от HTTP/1.1 нет.
+      DISABLE_HTTP2: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Ключ реестра в docker (json_key, как в документации Yandex), kubeconfig deployer в файл с
+      # правами только владельцу; KUBECONFIG для следующих шагов через GITHUB_ENV (контекст
+      # runner в env задачи недоступен). Раннер общий с другими репозиториями, поэтому шаг
+      # «Убрать доступы» в конце снимает и то, и другое.
+      - name: Доступы
+        env:
+          PUSHER_KEY: ${{ secrets.YC_CR_PUSHER_KEY }}
+          KUBECONFIG_DATA: ${{ secrets.K8S_YC_KUBECONFIG }}
+        run: |
+          printf '%s' "$PUSHER_KEY" | docker login cr.yandex -u json_key --password-stdin
+          (umask 077 && printf '%s\n' "$KUBECONFIG_DATA" > "$RUNNER_TEMP/kubeconfig")
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+
+      # Сборка командами, а не docker/setup-buildx-action и docker/build-push-action: раннер vk
+      # качает экшены с codeload.github.com дольше таймаута в 100 с (2026-12-08 так упали четыре
+      # деплоя подряд), а docker и buildx (0.30) на нём уже стоят. Builder живёт между запусками,
+      # авторизацию в реестр берёт у docker.
+      - name: Build and push image
+        env:
+          BUILDER: callfrontend-builder
+        run: |
+          if ! docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
+            docker buildx create --name "$BUILDER" --driver docker-container
+          fi
+          docker buildx inspect --bootstrap --builder "$BUILDER" >/dev/null
+          docker buildx build --builder "$BUILDER" --push --provenance=false --sbom=false \
+            --cache-from "type=registry,ref=$REPO:buildcache" \
+            --cache-to "type=registry,ref=$REPO:buildcache,mode=max" \
+            -t "$REPO:latest" -t "$REPO:$IMAGE_TAG" .
+
+      # Без --debug: он печатает отрендеренные Secret в base64, то есть без маскирования.
+      # Запись: CALL_RECORDER_LOGIN_<ENV> / CALL_RECORDER_PASSWORD_<ENV>, те же, что у call-recorder-service
+      # (CallManagerService). Пока секретов нет, деплой идёт, а кнопок записи и субтитров в приложении не будет.
+      - name: Helm deploy
+        env:
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          RECORDER_LOGIN: ${{ env.ENVIRONMENT == 'prod' && secrets.CALL_RECORDER_LOGIN_PROD || secrets.CALL_RECORDER_LOGIN_DEV }}
+          RECORDER_PASSWORD: ${{ env.ENVIRONMENT == 'prod' && secrets.CALL_RECORDER_PASSWORD_PROD || secrets.CALL_RECORDER_PASSWORD_DEV }}
+        run: |
+          if [ -z "$LIVEKIT_API_SECRET" ]; then
+            echo "Нет секрета LIVEKIT_API_SECRET" >&2
+            exit 1
+          fi
+          if [ -z "$RECORDER_PASSWORD" ]; then
+            echo "::notice::Секреты CALL_RECORDER_* для $ENVIRONMENT не заданы, запись в приложении выключена"
+          fi
+          helm upgrade --install "call-$ENVIRONMENT" .helm \
+            --namespace "$NAMESPACE" \
+            --set env="$ENVIRONMENT" \
+            --set image.repository="$REPO" \
+            --set image.tag="$IMAGE_TAG" \
+            --set "livekit.apiKey.$ENVIRONMENT=$LIVEKIT_API_KEY" \
+            --set "livekit.apiSecret.$ENVIRONMENT=$LIVEKIT_API_SECRET" \
+            --set "recorder.login.$ENVIRONMENT=$RECORDER_LOGIN" \
+            --set "recorder.password.$ENVIRONMENT=$RECORDER_PASSWORD" \
+            --wait --timeout 10m
+
+      - name: Убрать доступы
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/kubeconfig"
+          docker logout cr.yandex >/dev/null 2>&1 || true
+
+      - name: Summary
+        run: |
+          {
+            echo "Выкачено **$ENVIRONMENT**: $STAND_URL"
+            echo
+            echo "- ветка: \`${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}\`, коммит \`${SOURCE_SHA:0:7}\`"
+            echo "- образ: \`$REPO:$IMAGE_TAG\`"
+          } >> "$GITHUB_STEP_SUMMARY"

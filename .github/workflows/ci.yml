@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Раннер vk, свой, тот же, что у деплоя: бюджет GitHub Actions на общие раннеры кончился
+# 2026-11-30, и задачи на ubuntu-latest не запускались. Раннер живёт между запусками: образ
+# проверочной сборки за собой убираем.
+jobs:
+  check:
+    runs-on: [vk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Helm chart
+        run: |
+          helm lint .helm
+          helm template call-dev .helm --set env=dev --set image.tag=t > /dev/null
+          helm template call-prod .helm --set env=prod --set image.tag=t > /dev/null
+
+  docker:
+    runs-on: [vk]
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (без публикации)
+        run: docker build -t callfrontend:ci .
+      - name: Убрать образ
+        if: always()
+        run: docker image rm -f callfrontend:ci || true

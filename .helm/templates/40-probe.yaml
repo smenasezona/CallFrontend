@@ -1,0 +1,49 @@
+{{- if .Values.monitoring.probe.enabled }}
+{{- $host := include "callfrontend.host" . }}
+# Blackbox-пробы prometheus-stack, как ServiceMonitor у BotsService: оператор подхватывает
+# ресурсы с меткой release=prometheus-stack из любого namespace. Метрики probe_success и
+# probe_ssl_earliest_cert_expiry с метками app/env/target читает дашборд (.helm/dashboards/call.json).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: {{ .Release.Name }}-app
+  labels:
+    release: prometheus-stack
+spec:
+  jobName: {{ .Release.Name }}-app
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: {{ .Values.monitoring.probe.blackbox }}
+  targets:
+    staticConfig:
+      static:
+        - https://{{ $host }}/api/health
+      labels:
+        app: call
+        env: {{ .Values.env }}
+        target: app
+{{- if eq (include "callfrontend.env" (dict "env" .Values.env "map" .Values.monitoring.probe.livekit)) "true" }}
+---
+# LiveKit общий для окружений, поэтому проба одна, из того окружения, где monitoring.probe.livekit = true.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: {{ .Release.Name }}-livekit
+  labels:
+    release: prometheus-stack
+spec:
+  jobName: {{ .Release.Name }}-livekit
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: {{ .Values.monitoring.probe.blackbox }}
+  targets:
+    staticConfig:
+      static:
+        - https://{{ include "callfrontend.livekitHost" . }}/
+      labels:
+        app: call
+        target: livekit
+{{- end }}
+{{- end }}

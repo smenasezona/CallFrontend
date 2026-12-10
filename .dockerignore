@@ -1,0 +1,14 @@
+node_modules
+.next
+e2e/shots
+.env
+.env*.local
+*.tsbuildinfo
+.DS_Store
+e2e
+lib/*.test.ts
+vitest.config.ts
+.github
+.helm
+deploy
+local

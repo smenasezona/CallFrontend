@@ -1,0 +1,15 @@
+# LiveKit для локальной разработки. Только Docker, без TLS и TURN.
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882          # один UDP-порт для всех (ICE mux), проще пробрасывать
+  use_external_ip: false
+keys:
+  devkey: devsecretdevsecretdevsecretdevsecret
+room:
+  auto_create: true       # комната появляется при первом входе по ссылке
+  empty_timeout: 300
+  departure_timeout: 20
+  max_participants: 100
+logging:
+  level: info

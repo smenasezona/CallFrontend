@@ -1,0 +1,12 @@
+# LiveKit для локальной разработки. Приложение запускается на хосте: npm run dev.
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.10
+    command: --config /etc/livekit.yaml
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    volumes:
+      - ./local/livekit-dev.yaml:/etc/livekit.yaml:ro
+    restart: unless-stopped

@@ -1,0 +1,28 @@
+{{- if and .Values.ingress.enabled .Values.monitoring.probe.enabled }}
+{{- $host := include "callfrontend.host" . }}
+# /api/health без лимита запросов: сюда ходит blackbox-проба из кластера (templates/40-probe.yaml).
+# Отвечает {"ok":true}, LiveKit не трогает. Сертификат выпускает основной Ingress, здесь тот же секрет.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-health
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          - path: /api/health
+            pathType: Exact
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ $host }}
+      secretName: {{ .Release.Name }}-tls
+  {{- end }}
+{{- end }}

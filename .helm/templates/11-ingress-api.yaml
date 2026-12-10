@@ -1,0 +1,39 @@
+{{- if and .Values.ingress.enabled .Values.ingress.rateLimit.enabled }}
+{{- $host := include "callfrontend.host" . }}
+# Отдельный Ingress на /api: ingress-nginx вешает лимит на location этого Ingress,
+# поэтому под него попадают создание ссылок и выпуск токенов, а страницы и статика нет.
+# Сертификат выпускает основной Ingress, здесь тот же секрет без аннотации cert-manager.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-api
+  annotations:
+    # rps с всплеском rps × burst-multiplier, сверх него rpm; сверх лимита 503. Ключ лимита
+    # адрес клиента, но ingress видит адрес балансировщика, см. values.yaml: лимит общий.
+    nginx.ingress.kubernetes.io/limit-rps: {{ .Values.ingress.rateLimit.rps | quote }}
+    nginx.ingress.kubernetes.io/limit-rpm: {{ .Values.ingress.rateLimit.rpm | quote }}
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: {{ .Values.ingress.rateLimit.burstMultiplier | quote }}
+    {{- $whitelist := include "callfrontend.env" (dict "env" .Values.env "map" .Values.ingress.rateLimit.whitelist) }}
+    {{- if $whitelist }}
+    nginx.ingress.kubernetes.io/limit-whitelist: {{ $whitelist | quote }}
+    {{- end }}
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ $host }}
+      secretName: {{ .Release.Name }}-tls
+  {{- end }}
+{{- end }}
