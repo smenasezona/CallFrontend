@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from '../lib/i18n';
+import { emitMascot } from '../lib/mascot-events';
 import Button from './Button';
 
 const COPIED_MS = 1800;
@@ -26,6 +27,7 @@ export default function CopyLink({
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      emitMascot({ type: 'copied' });
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
@@ -35,7 +37,7 @@ export default function CopyLink({
   }
 
   return (
-    <Button onClick={copy} variant={compact ? 'secondary' : 'primary'} size={compact ? 'sm' : 'md'}>
+    <Button onClick={copy} variant={compact ? 'secondary' : 'brand'} size={compact ? 'sm' : 'md'}>
       {copied ? t('copied') : (label ?? t('copy'))}
     </Button>
   );

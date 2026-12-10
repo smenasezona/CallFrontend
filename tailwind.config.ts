@@ -4,10 +4,8 @@ import plugin from 'tailwindcss/plugin';
 // Токены визуального языка mymeet.ai (skill mymeet-design, extraction 2026-07-06).
 // Радиусы только 4 (и 3 для элементов меньше 10px), шрифт Inter 400/500, фон белый.
 //
-// Тема по системной (prefers-color-scheme): цвета в Tailwind — CSS-переменные с каналами RGB,
-// значения для светлой и тёмной темы ниже, плагин кладёт их в :root. Поэтому классы вроде
-// bg-canvas и theme() в app/globals.css переключаются сами, а модификатор прозрачности
-// (bg-ink/70) продолжает работать.
+// Тема только светлая, как у mymeet.ai. Цвета в Tailwind — CSS-переменные с каналами RGB,
+// плагин кладёт их в :root, поэтому модификатор прозрачности (bg-ink/70) работает.
 type Palette = Record<string, Record<string, string>>;
 
 const light: Palette = {
@@ -26,6 +24,12 @@ const light: Palette = {
   line: {
     DEFAULT: '#EFEFEF',
     strong: '#DDDEDF',
+  },
+  // Фирменный лайм mymeet.ai: главное действие экрана (создать встречу, войти). Текст на нём тёмный.
+  brand: {
+    DEFAULT: '#B1EC52',
+    hover: '#A3DE44',
+    pressed: '#96D03A',
   },
   action: {
     DEFAULT: '#0138C7',
@@ -51,46 +55,8 @@ const light: Palette = {
   },
 };
 
-// Тёмная тема: те же роли. Поверхности — сине-серые в тон ink, синий действий светлее,
-// чтобы ссылки и «Вы» в чате читались на тёмном фоне. Статусы те же.
-const dark: Palette = {
-  ink: {
-    DEFAULT: '#ECEEF2',
-    muted: '#8C94AB',
-    slate: '#A9AFBD',
-    disabled: '#565C69',
-  },
-  canvas: {
-    DEFAULT: '#16191F',
-    card: '#1C2027',
-    footer: '#1F232B',
-    muted: '#262B34',
-  },
-  line: {
-    DEFAULT: '#2B303A',
-    strong: '#383E4A',
-  },
-  action: {
-    DEFAULT: '#2F5BEA',
-    hover: '#4169EE',
-    pressed: '#2850D2',
-    disabled: '#2C3C6E',
-  },
-  status: light.status,
-  tint: {
-    blue: '#1E2A4A',
-    blueLight: '#1A2133',
-    red: '#3A1F22',
-    redLine: '#5C2B2F',
-    redHover: '#472529',
-  },
-};
-
 // Тень поповеров (меню реакций, «Новые сообщения», меню устройств LiveKit)
-const shadow = {
-  light: '0 8px 24px rgba(33, 40, 51, 0.12)',
-  dark: '0 8px 24px rgba(0, 0, 0, 0.5)',
-};
+const popoverShadow = '0 8px 24px rgba(33, 40, 51, 0.12)';
 
 const cssVar = (group: string, name: string) =>
   `--meet-${group}${name === 'DEFAULT' ? '' : `-${name}`}`;
@@ -128,10 +94,20 @@ const config: Config = {
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
       },
+      // Шкала заголовков сайта mymeet.ai: Inter Display получается из оптического размера
+      // (opsz) Inter Variable, он включается сам на крупном кегле.
+      fontSize: {
+        hero: ['80px', { lineHeight: '1', letterSpacing: '-0.04em', fontWeight: '500' }],
+        'hero-sm': ['48px', { lineHeight: '1', letterSpacing: '-0.04em', fontWeight: '500' }],
+        h2: ['40px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '500' }],
+        'h2-sm': ['32px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '500' }],
+        h3: ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '500' }],
+      },
       colors: {
         ink: tokens('ink'),
         canvas: tokens('canvas'),
         line: tokens('line'),
+        brand: tokens('brand'),
         action: tokens('action'),
         ...tokens('status'),
         tint: tokens('tint'),
@@ -140,6 +116,35 @@ const config: Config = {
         popover: 'var(--meet-shadow)',
       },
       keyframes: {
+        // Маскот (components/MascotFigure.tsx): сдвиги в единицах его рисунка 100×100
+        'mascot-float': {
+          '0%': { transform: 'translateY(0) scale(0.6)', opacity: '0' },
+          '15%': { transform: 'translateY(-4px) scale(1)', opacity: '1' },
+          '100%': { transform: 'translateY(-30px) scale(1)', opacity: '0' },
+        },
+        'mascot-zzz': {
+          '0%': { transform: 'translate(0, 0)', opacity: '0' },
+          '20%': { opacity: '1' },
+          '100%': { transform: 'translate(10px, -24px)', opacity: '0' },
+        },
+        'mascot-steam': {
+          '0%': { transform: 'translateY(0)', opacity: '0' },
+          '30%': { opacity: '0.9' },
+          '100%': { transform: 'translateY(-6px)', opacity: '0' },
+        },
+        'mascot-pop': {
+          '0%': { transform: 'scale(0)' },
+          '60%': { transform: 'scale(1.25)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        'mascot-confetti': {
+          '0%': { transform: 'translate(0, 0) rotate(0deg)', opacity: '1' },
+          '55%': { transform: 'translate(var(--dx), var(--dy)) rotate(var(--turn))', opacity: '1' },
+          '100%': {
+            transform: 'translate(var(--dx), calc(var(--dy) + 36px)) rotate(var(--turn))',
+            opacity: '0',
+          },
+        },
         'float-up': {
           '0%': { transform: 'translateY(0) scale(0.9)', opacity: '0' },
           '10%': { opacity: '1' },
@@ -148,16 +153,19 @@ const config: Config = {
       },
       animation: {
         'float-up': 'float-up 2.8s ease-out forwards',
+        'mascot-float': 'mascot-float 1.1s ease-out forwards',
+        'mascot-rise': 'mascot-float 1.6s ease-out forwards',
+        'mascot-zzz': 'mascot-zzz 2.7s ease-out infinite',
+        'mascot-steam': 'mascot-steam 1.6s ease-out infinite',
+        'mascot-pop': 'mascot-pop 0.35s ease-out',
+        'mascot-confetti': 'mascot-confetti 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) forwards',
       },
     },
   },
   plugins: [
     plugin(({ addBase }) => {
       addBase({
-        ':root': { 'color-scheme': 'light', ...variables(light, shadow.light) },
-        '@media (prefers-color-scheme: dark)': {
-          ':root': { 'color-scheme': 'dark', ...variables(dark, shadow.dark) },
-        },
+        ':root': { 'color-scheme': 'light', ...variables(light, popoverShadow) },
       });
     }),
   ],

@@ -5,6 +5,7 @@ import { useChat, useLayoutContext } from '@livekit/components-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatTime, groupMessages } from '../lib/chat';
 import { useTranslations } from '../lib/i18n';
+import { emitMascot } from '../lib/mascot-events';
 
 const NEAR_BOTTOM_PX = 80;
 
@@ -40,6 +41,9 @@ export default function ChatPanel({ hidden }: { hidden: boolean }) {
       return;
     }
     const lastMine = chatMessages[chatMessages.length - 1]?.from?.isLocal ?? false;
+    if (!lastMine) {
+      emitMascot({ type: 'chat' });
+    }
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
     if (hidden || lastMine || nearBottom) {
       el.scrollTop = el.scrollHeight;

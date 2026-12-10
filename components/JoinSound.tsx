@@ -4,6 +4,7 @@ import { useRoomContext } from '@livekit/components-react';
 import { RoomEvent, type RemoteParticipant } from 'livekit-client';
 import { useEffect } from 'react';
 import { createJoinGate, playJoinSound, sinkIdOf } from '../lib/join-sound';
+import { emitMascot } from '../lib/mascot-events';
 import { isAgentParticipant } from '../lib/participants';
 
 // В lib.dom.d.ts у AudioContext ещё нет setSinkId, и есть он не во всех браузерах: без него
@@ -78,6 +79,7 @@ export default function JoinSound() {
         return;
       }
       if (gate.joined(participant.sid, performance.now())) {
+        emitMascot({ type: 'join' });
         // Звонок важнее сигнала: что бы ни сломалось внутри, наружу уходит только предупреждение.
         play().catch((e: unknown) => console.warn('join sound failed', e));
       }

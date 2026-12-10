@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 // Шрифт из npm-пакета, а не с Google Fonts: у раннера сборки нет выхода в интернет,
 // и next/font/google падал на fetch во время next build.
-import '@fontsource-variable/inter';
+// Сборка с осью opsz: на крупном кегле Inter сам переходит в начертание Display.
+import '@fontsource-variable/inter/opsz.css';
 import '@livekit/components-styles';
 import './globals.css';
+import Mascot from '../components/Mascot';
 import { getTranslations, LOCALE } from '../lib/i18n';
 import { isLinkPreviewBot } from '../lib/link-preview-bots';
 import { publicOrigin } from '../lib/links';
@@ -34,7 +36,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={LOCALE}>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        {children}
+        <Mascot />
+      </body>
     </html>
   );
 }

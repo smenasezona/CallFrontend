@@ -17,8 +17,9 @@ export default function TopBar({ room }: { room: RoomInfo }) {
 
   return (
     <header className="flex h-16 items-center gap-4 border-b border-line bg-canvas px-4">
-      <div className="hidden sm:block">
+      <div className="hidden items-center gap-4 self-stretch sm:flex">
         <Logo height={20} />
+        <div className="h-8 w-px bg-line" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">

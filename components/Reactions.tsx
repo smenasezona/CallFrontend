@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslations } from '../lib/i18n';
+import { emitMascot } from '../lib/mascot-events';
 import type { ReactionMessage } from '../lib/types';
 import { useDismiss } from '../lib/use-dismiss';
 
@@ -63,6 +64,7 @@ export function ReactionsProvider({
   }, []);
 
   const push = useCallback((emoji: string, name: string) => {
+    emitMascot({ type: 'reaction', emoji });
     const id = (counter.current += 1);
     setItems((prev) => [...prev, { id, emoji, name, left: 8 + Math.random() * 70 }]);
     const timer = window.setTimeout(() => {

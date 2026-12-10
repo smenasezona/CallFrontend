@@ -44,28 +44,36 @@ export default function PreJoinScreen({
     room.participants_online > 0 ? t('online', { count: room.participants_online }) : t('empty');
 
   return (
-    <main className="min-h-dvh px-4 py-8">
-      <div className="mx-auto w-full max-w-[960px]">
-        <Logo />
-
-        <header className="mt-8 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.02em] sm:text-[40px]">
-              {t('title')}
-            </h1>
-            <p className="mt-2 text-sm text-ink-slate">
-              {displayLink(room.link)} · {status}
-            </p>
-          </div>
+    <main className="min-h-dvh px-4 sm:px-8">
+      <div className="mx-auto w-full max-w-[1120px]">
+        <header className="flex h-20 items-center justify-between gap-4">
+          <Logo />
           <CopyLink value={room.link} compact />
         </header>
 
-        <div
-          data-lk-theme="default"
-          className="mt-6 rounded border border-line bg-canvas"
-          style={avatarStyle}
-        >
+        <div data-lk-theme="default" className="py-8 lg:py-16" style={avatarStyle}>
           <PreJoin
+            header={
+              <div>
+                <div className="text-sm font-medium tracking-[-0.01em] text-ink-slate">
+                  {t('eyebrow')}
+                </div>
+                <h1 className="mt-4 text-h2-sm sm:text-h2">{t('title')}</h1>
+                <p className="mt-4 break-words text-sm text-ink-slate">
+                  {displayLink(room.link)} · {status}
+                </p>
+              </div>
+            }
+            footer={
+              <>
+                {error ? (
+                  <p className="rounded border border-line px-4 py-3 text-sm text-danger">
+                    {error}
+                  </p>
+                ) : null}
+                <p className="border-t border-line pt-4 text-sm text-ink-muted">{t('note')}</p>
+              </>
+            }
             defaults={PREJOIN_DEFAULTS}
             joinLabel={busy ? t('joining') : t('join')}
             userLabel={t('name')}
@@ -79,12 +87,6 @@ export default function PreJoinScreen({
             onError={(e) => console.warn('prejoin device error', e)}
           />
         </div>
-
-        {error ? (
-          <p className="mt-4 rounded border border-line px-4 py-3 text-sm text-danger">{error}</p>
-        ) : null}
-
-        <p className="mt-6 text-sm text-ink-muted">{t('note')}</p>
       </div>
     </main>
   );

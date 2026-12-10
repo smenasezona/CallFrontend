@@ -5,13 +5,13 @@ import Logo from './Logo';
 // Логотип сверху, заголовок и содержимое в карточке border-only без тени.
 export default function CardScreen({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center px-4 py-8">
-      <div className="w-full max-w-[960px]">
+    <main className="flex min-h-dvh flex-col items-center px-4 sm:px-8">
+      <header className="flex h-20 w-full max-w-[1120px] items-center">
         <Logo />
-      </div>
-      <div className="flex w-full max-w-[960px] flex-1 items-center justify-center py-16">
+      </header>
+      <div className="flex w-full max-w-[1120px] flex-1 items-center justify-center py-16">
         <div className="w-full max-w-md rounded border border-line bg-canvas p-8">
-          <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.02em]">{title}</h1>
+          <h1 className="text-h2-sm">{title}</h1>
           {children}
         </div>
       </div>

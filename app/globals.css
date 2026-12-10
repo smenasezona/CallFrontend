@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  /* color-scheme и цвета светлой/тёмной темы задаёт плагин в tailwind.config.ts */
-  /* Inter Variable из @fontsource-variable/inter (см. app/layout.tsx) */
+  /* color-scheme и цвета задаёт плагин в tailwind.config.ts */
+  /* Inter Variable с осью opsz из @fontsource-variable/inter (см. app/layout.tsx) */
   --font-inter: 'Inter Variable';
 }
 
@@ -21,14 +21,12 @@ body {
 /*
  * Тема LiveKit в токенах mymeet.ai. Селектор тот же, что у темы default,
  * файл подключается после стилей LiveKit, поэтому значения перекрываются каскадом.
- * Цвета берутся из tailwind.config.ts через theme(), чтобы токен менялся в одном месте;
- * это CSS-переменные, поэтому светлая и тёмная тема переключаются вслед за системной.
- * Белый (theme('colors.white')) — текст на синем, красном и на тёмных подписях плиток,
- * он одинаковый в обеих темах.
+ * Цвета берутся из tailwind.config.ts через theme(), чтобы токен менялся в одном месте.
+ * Белый (theme('colors.white')) — текст на синем, красном и на тёмных подписях плиток.
  * Оттенки danger2-4 и connection-good есть только у LiveKit, в палитре mymeet их нет.
  */
 [data-lk-theme='default'] {
-  color-scheme: light dark;
+  color-scheme: light;
   --lk-bg: theme('colors.canvas.DEFAULT');
   --lk-bg2: theme('colors.canvas.footer');
   --lk-bg3: theme('colors.line.DEFAULT');
@@ -66,7 +64,7 @@ body {
   --lk-border-radius: 4px;
   --lk-box-shadow: var(--meet-shadow);
   --lk-drop-shadow: none;
-  --lk-grid-gap: 8px;
+  --lk-grid-gap: 16px;
   --lk-control-bar-height: 72px;
   --lk-chat-header-height: 56px;
   /* Силуэт участника (Heroicons Solid user) для превью перед входом, см. .lk-camera-off-note */
@@ -91,17 +89,25 @@ body {
   padding: 0 16px;
   height: 48px;
 }
+/* Выход: красная заливка, отдельно от остальных кнопок звонка, чтобы не нажать случайно. */
 [data-lk-theme] .lk-disconnect-button {
   height: 48px;
   padding: 0 16px;
   font-weight: 500;
   font-size: 14px;
-  color: theme('colors.danger');
-  border: 1px solid theme('colors.line.DEFAULT');
+  color: theme('colors.white');
+  background-color: theme('colors.danger');
+  border: 1px solid theme('colors.danger');
 }
 [data-lk-theme] .lk-disconnect-button:not(:disabled):hover {
-  color: theme('colors.danger');
-  background-color: theme('colors.canvas.card');
+  color: theme('colors.white');
+  background-color: var(--lk-danger2);
+}
+[data-lk-theme] .lk-control-bar .lk-disconnect-button {
+  margin-left: 16px;
+}
+[data-lk-theme] .lk-disconnect-button svg {
+  color: theme('colors.white');
 }
 [data-lk-theme] .lk-button-group-menu > .lk-button {
   border-left: 0;
@@ -176,14 +182,21 @@ body {
   color: theme('colors.speaking');
   clip-path: inset(calc((1 - var(--mic-level, 0)) * 100%) 0 0 0);
 }
+/* Кнопка входа: фирменный лайм, как главное действие на главной. Текст на лайме тёмный. */
 [data-lk-theme] .lk-prejoin .lk-join-button {
-  border-color: theme('colors.action.DEFAULT');
-  height: 48px;
+  --lk-control-fg: theme('colors.ink.DEFAULT');
+  --lk-control-bg: theme('colors.brand.DEFAULT');
+  --lk-control-hover-bg: theme('colors.brand.hover');
+  --lk-control-active-bg: theme('colors.brand.pressed');
+  color: theme('colors.ink.DEFAULT');
+  border-color: theme('colors.brand.DEFAULT');
+  height: 56px;
   font-size: 16px;
 }
 [data-lk-theme] .lk-prejoin .lk-join-button:disabled {
-  background-color: theme('colors.action.disabled');
-  border-color: theme('colors.action.disabled');
+  color: theme('colors.ink.disabled');
+  background-color: theme('colors.canvas.muted');
+  border-color: theme('colors.canvas.muted');
   opacity: 1;
 }
 [data-lk-theme] .lk-form-control {
@@ -199,9 +212,57 @@ body {
   outline: 2px solid theme('colors.action.DEFAULT');
   outline-offset: 0;
 }
-[data-lk-theme] .lk-prejoin {
-  padding: 24px;
+/*
+ * Экран перед входом (components/PreJoin.tsx): превью и устройства слева, справа заголовок,
+ * имя и вход. На узком экране колонки встают друг под друга.
+ */
+[data-lk-theme] .lk-prejoin.meet-prejoin {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  gap: 24px;
+  align-items: center;
+  background-color: transparent;
+}
+@media (min-width: 1024px) {
+  [data-lk-theme] .lk-prejoin.meet-prejoin {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 64px;
+  }
+}
+.meet-prejoin-media,
+.meet-prejoin-side {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+.meet-prejoin-side {
+  gap: 24px;
+}
+/* На узком экране заголовок (header из PreJoinScreen) встаёт над превью. */
+@media (max-width: 1023px) {
+  .meet-prejoin-side {
+    display: contents;
+  }
+  .meet-prejoin-side > :first-child {
+    order: -1;
+  }
+}
+[data-lk-theme] .lk-prejoin .lk-video-container {
+  aspect-ratio: 16 / 9;
+}
+[data-lk-theme] .lk-prejoin .lk-video-container .lk-camera-off-note {
+  aspect-ratio: auto;
+  height: 100%;
+}
+@media (min-width: 640px) {
+  [data-lk-theme] .lk-prejoin .lk-button-group-container {
+    flex-wrap: nowrap;
+  }
+  [data-lk-theme] .lk-prejoin .lk-button-group-container > .lk-button-group {
+    width: 50%;
+  }
 }
 
 /* Выпадающее меню устройств: поповер, тень допустима, радиус 4. */
@@ -458,22 +519,4 @@ body {
 .lk-focus-layout:has(.meet-resizer[data-dragging]) {
   cursor: col-resize;
   user-select: none;
-}
-
-/*
- * Цвета аватара: пара из палитры lib/avatar.ts в --meet-avatar-light и --meet-avatar-deep
- * (задают Avatar и PreJoinScreen через avatarColors). В светлой теме светлый квадрат с
- * насыщенным силуэтом, в тёмной наоборот, чтобы не было светлого пятна на тёмной плитке.
- */
-@media (prefers-color-scheme: dark) {
-  [data-lk-theme] .meet-avatar {
-    background-color: var(--meet-avatar-deep, theme('colors.line.strong'));
-    color: var(--meet-avatar-light, theme('colors.ink.slate'));
-  }
-  [data-lk-theme] .lk-prejoin .lk-camera-off-note::before {
-    background-color: var(--meet-avatar-deep, theme('colors.line.strong'));
-  }
-  [data-lk-theme] .lk-prejoin .lk-camera-off-note::after {
-    background-color: var(--meet-avatar-light, theme('colors.ink.slate'));
-  }
 }

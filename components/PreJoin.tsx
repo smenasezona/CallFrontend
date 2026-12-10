@@ -14,7 +14,16 @@ import {
   type LocalAudioTrack,
   type LocalVideoTrack,
 } from 'livekit-client';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   canSelectAudioOutput,
   loadAudioOutput,
@@ -115,8 +124,11 @@ function DevicePicker({ label, sections }: { label: string; sections: DeviceSect
 
 // Экран перед входом. Копия PreJoin из @livekit/components-react с той же разметкой
 // и классами lk-*: у оригинала меню устройств заблокировано, пока камера или микрофон
-// выключены, а выбрать устройство нужно и в выключенном состоянии.
+// выключены, а выбрать устройство нужно и в выключенном состоянии. Раскладка своя: превью и
+// устройства слева, справа header (заголовок экрана), имя, кнопка входа и footer.
 export default function PreJoin({
+  header,
+  footer,
   defaults,
   onSubmit,
   onError,
@@ -125,6 +137,8 @@ export default function PreJoin({
   camLabel,
   userLabel,
 }: {
+  header?: ReactNode;
+  footer?: ReactNode;
   defaults: Partial<LocalUserChoices>;
   onSubmit: (choices: MeetChoices) => void;
   onError?: (e: Error) => void;
@@ -224,85 +238,93 @@ export default function PreJoin({
   }
 
   return (
-    <div className="lk-prejoin">
-      <div className="lk-video-container">
-        {videoTrack ? (
-          <video ref={videoEl} width="1280" height="720" data-lk-facing-mode={facingMode} />
-        ) : null}
-        {!videoTrack || !videoEnabled ? (
-          <div className="lk-camera-off-note">
-            <ParticipantPlaceholder />
-          </div>
-        ) : null}
-      </div>
-      <div className="lk-button-group-container">
-        <div className="lk-button-group audio">
-          <TrackToggle
-            initialState={audioEnabled}
-            source={Track.Source.Microphone}
-            onChange={(enabled) => setAudioEnabled(enabled)}
-            showIcon={false}
-          >
-            {audioEnabled ? (
-              <MicLevelIcon track={audioTrack} className={ICON} />
-            ) : (
-              <MicrophoneSlashIcon className={ICON} />
-            )}
-            {micLabel}
-          </TrackToggle>
-          {/* Микрофон и динамики в одном меню, как в звонке (AudioDeviceMenu) */}
-          <DevicePicker
-            label={withOutput ? t('audioSettings') : t('pickMicrophone')}
-            sections={[
-              {
-                kind: 'audioinput',
-                heading: withOutput ? t('microphone') : undefined,
-                deviceId: audioDeviceId,
-                onChange: setAudioDeviceId,
-              },
-              ...(withOutput
-                ? [
-                    {
-                      kind: 'audiooutput' as const,
-                      heading: t('speakers'),
-                      deviceId: audioOutputDeviceId,
-                      onChange: setAudioOutputDeviceId,
-                    },
-                  ]
-                : []),
-            ]}
-          />
+    <div className="lk-prejoin meet-prejoin">
+      <div className="meet-prejoin-media">
+        <div className="lk-video-container">
+          {videoTrack ? (
+            <video ref={videoEl} width="1280" height="720" data-lk-facing-mode={facingMode} />
+          ) : null}
+          {!videoTrack || !videoEnabled ? (
+            <div className="lk-camera-off-note">
+              <ParticipantPlaceholder />
+            </div>
+          ) : null}
         </div>
-        <div className="lk-button-group video">
-          <TrackToggle
-            initialState={videoEnabled}
-            source={Track.Source.Camera}
-            onChange={(enabled) => setVideoEnabled(enabled)}
-          >
-            {camLabel}
-          </TrackToggle>
-          <DevicePicker
-            label={t('pickCamera')}
-            sections={[{ kind: 'videoinput', deviceId: videoDeviceId, onChange: setVideoDeviceId }]}
-          />
+        <div className="lk-button-group-container">
+          <div className="lk-button-group audio">
+            <TrackToggle
+              initialState={audioEnabled}
+              source={Track.Source.Microphone}
+              onChange={(enabled) => setAudioEnabled(enabled)}
+              showIcon={false}
+            >
+              {audioEnabled ? (
+                <MicLevelIcon track={audioTrack} className={ICON} />
+              ) : (
+                <MicrophoneSlashIcon className={ICON} />
+              )}
+              {micLabel}
+            </TrackToggle>
+            {/* Микрофон и динамики в одном меню, как в звонке (AudioDeviceMenu) */}
+            <DevicePicker
+              label={withOutput ? t('audioSettings') : t('pickMicrophone')}
+              sections={[
+                {
+                  kind: 'audioinput',
+                  heading: withOutput ? t('microphone') : undefined,
+                  deviceId: audioDeviceId,
+                  onChange: setAudioDeviceId,
+                },
+                ...(withOutput
+                  ? [
+                      {
+                        kind: 'audiooutput' as const,
+                        heading: t('speakers'),
+                        deviceId: audioOutputDeviceId,
+                        onChange: setAudioOutputDeviceId,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+          <div className="lk-button-group video">
+            <TrackToggle
+              initialState={videoEnabled}
+              source={Track.Source.Camera}
+              onChange={(enabled) => setVideoEnabled(enabled)}
+            >
+              {camLabel}
+            </TrackToggle>
+            <DevicePicker
+              label={t('pickCamera')}
+              sections={[
+                { kind: 'videoinput', deviceId: videoDeviceId, onChange: setVideoDeviceId },
+              ]}
+            />
+          </div>
         </div>
       </div>
 
-      <form className="lk-username-container" onSubmit={handleSubmit}>
-        <input
-          className="lk-form-control"
-          id="username"
-          name="username"
-          type="text"
-          defaultValue={username}
-          placeholder={userLabel}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="off"
-        />
-        <button className="lk-button lk-join-button" type="submit" disabled={!isValid}>
-          {joinLabel}
-        </button>
-      </form>
+      <div className="meet-prejoin-side">
+        {header}
+        <form className="lk-username-container" onSubmit={handleSubmit}>
+          <input
+            className="lk-form-control"
+            id="username"
+            name="username"
+            type="text"
+            defaultValue={username}
+            placeholder={userLabel}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="off"
+          />
+          <button className="lk-button lk-join-button" type="submit" disabled={!isValid}>
+            {joinLabel}
+          </button>
+        </form>
+        {footer}
+      </div>
     </div>
   );
 }

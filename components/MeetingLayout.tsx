@@ -27,6 +27,7 @@ import CarouselResizer from './CarouselResizer';
 import ChatPanel from './ChatPanel';
 import Controls from './Controls';
 import JoinSound from './JoinSound';
+import MascotBridge from './MascotBridge';
 import TileContent from './TileContent';
 import TranscriptPanel from './TranscriptPanel';
 
@@ -168,6 +169,7 @@ export default function MeetingLayout() {
       </LayoutContextProvider>
       <RoomAudioRenderer />
       <JoinSound />
+      <MascotBridge />
       <ConnectionStateToast />
     </div>
   );
