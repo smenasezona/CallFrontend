@@ -21,6 +21,10 @@ const PHRASE_CHANCE = 0.25;
 const HIDDEN_KEY = 'shmyak-mascot-hidden';
 const SMOOTH = ['lift', 'sx', 'sy', 'tilt', 'armL', 'armR', 'legL', 'legR', 'sit'];
 const BODY_BOTTOM = 83;
+const FLOAT_SPEED = 14;
+const FLOAT_HOLD = [20_000, 40_000];
+const FLOAT_MAX = 0.5;
+const GROUNDED = ['drag', 'air', 'jump', 'dizzy', 'hidden', 'leave', 'run', 'chase', 'kick'];
 const SIT_DROP = 11;
 
 const PHRASES = {
@@ -63,11 +67,29 @@ let rubbing = null;
 let viewKey = '';
 let bubbleTimer = 0;
 let lastHeart = 0;
+let alt = 0;
+let altTarget = 0;
+let altNextAt = 0;
 
 const area = () => ({ width: Math.max(SIZE, $('#stage').clientWidth - MARGIN * 2), size: SIZE, ball: BALL });
 const ground = () => $('#stage').clientHeight - 6;
 const ctx = () => ({ calm: reducedMotion(), call: true, recording: false, hour: new Date().getHours() });
 const mix = (a, b, k) => a + (b - a) * k;
+
+/** Невесомость: раз в полминуты выбирает новую высоту и медленно туда дрейфует. */
+function drift(s, now, sec) {
+  if (reducedMotion() || GROUNDED.includes(s.mode)) {
+    if (s.mode === 'drag' || s.mode === 'hidden') { alt = 0; altTarget = 0; altNextAt = now + 10_000; }
+    return;
+  }
+  if (now >= altNextAt) {
+    altTarget = r() < 0.3 ? 0 : (0.15 + r() * (FLOAT_MAX - 0.15)) * ground();
+    altNextAt = now + FLOAT_HOLD[0] + r() * (FLOAT_HOLD[1] - FLOAT_HOLD[0]);
+  }
+  const d = altTarget - alt;
+  const step = (FLOAT_SPEED * Math.min(1, Math.abs(d) / 60) + 1) * sec;
+  alt += Math.sign(d) * Math.min(Math.abs(d), step);
+}
 
 /* ---------- рисунок ---------- */
 function figure() {
@@ -158,13 +180,15 @@ function frame(now) {
   else if (s.mode !== prev.mode && PHRASES[s.mode] && r() < PHRASE_CHANCE) say(PHRASES[s.mode]);
   if (s.mode === 'pet' && now - lastHeart > HEART_EVERY_MS) { lastHeart = now; heart(); }
 
+  drift(s, now, sec);
   const hidden = s.mode === 'hidden';
   const facing = hidden ? -1 : s.facing;
   const x = MARGIN + (hidden ? a.width - SIZE : s.x);
   const floating = !hidden && !['air', 'drag', 'jump'].includes(s.mode) && !reducedMotion();
   const bob = floating ? Math.sin(now / 900) * 3 : 0;
-  const top = ground() - (SIZE * FEET) / 100 - s.y + bob + (hidden ? SIZE * 0.55 : 0);
-  root.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(top)}px, 0)`;
+  const top = ground() - (SIZE * FEET) / 100 - Math.min(s.y + alt, ground() - SIZE - 8) + bob + (hidden ? SIZE * 0.55 : 0);
+  const roll = floating && alt > 20 ? Math.sin(now / 2300) * 4 : 0;
+  root.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(top)}px, 0) rotate(${roll.toFixed(2)}deg)`;
   root.classList.toggle('hidden-peek', hidden);
   root.dataset.align = x < 120 ? 'left' : x > a.width - 120 ? 'right' : 'center';
 
@@ -297,6 +321,7 @@ export function enterMascot() {
 
   const now = performance.now();
   state = M.initialState(now, area(), r);
+  altNextAt = now + 8000;
   if (localStorage.getItem(HIDDEN_KEY)) state = { ...state, mode: 'hidden' };
   else setTimeout(() => say(PHRASES.hello), 2600);
 
