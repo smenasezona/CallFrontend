@@ -2,6 +2,7 @@
 // событий `log` и транскрипта; реплики не для протокола и стёртые задним числом в пересказ не попадают.
 
 import { $, $$, ACH, S, VIBE, addXP, emit, esc, h, icon, level, log, me, people, person, reducedMotion, short, stub } from './core.js';
+import { cloverSVG } from './clover.js';
 import { startedAt, transcript } from './meeting.js';
 import { complete, quests } from './quests.js';
 import { stickerSVG } from './sticker-art.js';
@@ -36,13 +37,13 @@ const onRecord = () => transcript.filter((l) => !l.offrecord);
 const reactionsNear = (t) => log.filter((e) => e.type === 'reaction' && e.t >= t - 1000 && e.t < t + 8000).map((e) => e.sticker);
 const words = (text) => text.split(/\s+/).filter(Boolean);
 const lineClip = (l) => ({ kind: 'line', by: l.by, text: l.text, t: l.t, dur: Math.min(5, Math.max(2.2, words(l.text).length / WPS)), reactions: reactionsNear(l.t).slice(0, 8) });
-const titleClip = (text, dur = 3) => ({ kind: 'title', text, dur });
+const mascotClip = (text, dur = 3) => ({ kind: 'mascot', text, dur });
 
 function decisionsOf(lines) {
   return lines.filter((l) => l.commitment);
 }
 
-/** EDL одного формата: заставка, клипы, аутро со списком квестов. */
+/** EDL одного формата: интро маскота, клипы, аутро со списком квестов. */
 export function recap(format) {
   const lines = onRecord();
   const mins = Math.max(1, Math.round((Date.now() - startedAt()) / 60000));
@@ -57,8 +58,8 @@ export function recap(format) {
     const scored = lines.map((l) => ({ l, score: reactionsNear(l.t).length + (FUNNY.test(l.text) ? 3 : 0) })).filter((x) => x.score > 0);
     body = scored.sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.l).sort((a, b) => a.t - b.t).map(lineClip);
     const storm = events('storm')[0];
-    if (storm) body.push(titleClip(`${at(storm.t)} — метеоритный шторм. Тема явно затянулась`));
-    if (S.failed.has('clean_audio')) body.push(titleClip('Ачивка «Чистый звук» провалена в первую же минуту'));
+    if (storm) body.push(mascotClip(`${at(storm.t)} — метеоритный шторм. Тема явно затянулась`));
+    if (S.failed.has('clean_audio')) body.push(mascotClip('Ачивка «Чистый звук» провалена в первую же минуту'));
   } else {
     intro = decided.length
       ? `Короче, за ${mins} ${plural(mins, ['минуту', 'минуты', 'минут'])} вы решили ${decided.length} ${plural(decided.length, ['вещь', 'вещи', 'вещей'])}…`
@@ -70,7 +71,7 @@ export function recap(format) {
       return pick ? [lineClip(pick)] : [];
     }).slice(0, 5);
   }
-  const clips = [titleClip(intro), ...body, { kind: 'outro', dur: 4, quests: quests.filter((q) => !q.prev) }];
+  const clips = [mascotClip(intro), ...body, { kind: 'outro', dur: 4, quests: quests.filter((q) => !q.prev) }];
   const total = clips.reduce((s, c) => s + c.dur, 0);
   if (total > RECAP_S) clips.forEach((c) => (c.dur = Math.max(1.6, (c.dur * RECAP_S) / total)));
   return clips;
@@ -84,11 +85,11 @@ function clipHTML(c) {
     return `<div class="sh-clip-line"><div class="sh-big-ava" style="background:${p.color}">${esc(initialsOf(p.name))}<i class="mouth"></i></div>
       <div class="sh-clip-name">${esc(p.me ? 'Ты' : p.name)} · ${at(c.t)}</div>${subs(c.text)}</div>`;
   }
-  if (c.kind === 'title') return `<div class="sh-clip-title">${subs(c.text)}</div>`;
+  if (c.kind === 'mascot') return `<div class="sh-clip-mascot"><div class="sh-big-clover">${cloverSVG()}</div>${subs(c.text)}</div>`;
   const list = c.quests.length
     ? c.quests.map((q) => `<li>${icon(q.status === 'done' ? 'circle-check' : 'scroll')}<span><b>${esc(q.title)}</b><small>${esc(q.assignees.map(nameOf).join(', '))} · ${q.reward} XP</small></span></li>`).join('')
     : '<li class="muted">Квестов на этой встрече не было</li>';
-  return `<div class="sh-clip-outro"><h4>Квесты</h4><ul>${list}</ul></div>`;
+  return `<div class="sh-clip-outro"><div class="sh-outro-clover">${cloverSVG()}</div><h4>Квесты</h4><ul>${list}</ul></div>`;
 }
 
 function mountPlayer(root) {

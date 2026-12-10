@@ -120,10 +120,10 @@ export function react(by, id, to) {
 
 /* ---------- палитра ---------- */
 let picker = null;
-let tab = 'words';
+let tab = 'clover';
 let ghost = null;
 
-const ownedPacks = () => ['words', 'emoji', ...(JSON.parse(localStorage.getItem(PACKS_KEY) || '[]').includes('cats') ? ['cats'] : [])];
+const ownedPacks = () => ['clover', 'words', 'emoji', ...(JSON.parse(localStorage.getItem(PACKS_KEY) || '[]').includes('cats') ? ['cats'] : [])];
 
 function targetAt(x, y) {
   const el = document.elementFromPoint(x, y)?.closest('.marker[data-id], .tile[data-id], .person[data-id]');
@@ -222,7 +222,7 @@ const outside = (e) => { if (!picker?.contains(e.target) && !e.target.closest('#
 /* ---------- спам из пульта: 5 ботов × 30 с с замером fps ---------- */
 export function spam(onFps) {
   const r = rng(`${SEED}-spam`);
-  const all = packStickers('words').concat(packStickers('emoji'));
+  const all = packStickers('clover').concat(packStickers('words'), packStickers('emoji'));
   const bots = people().filter((p) => !p.me).slice(0, 5);
   const tickTimer = setInterval(() => react(pick(r, bots).id, pick(r, all).id), REFILL_MS / bots.length);
   let frames = 0;
@@ -235,7 +235,7 @@ export function spam(onFps) {
   setTimeout(() => { clearInterval(tickTimer); cancelAnimationFrame(raf); onFps(null); }, 30000);
 }
 export function combo() {
-  [0, 1, 2].forEach((i) => setTimeout(() => react(me().id, 'emoji-6'), i * 140));
+  [0, 1, 2].forEach((i) => setTimeout(() => react(me().id, 'clover-rocket'), i * 140));
 }
 
 /* ---------- подключение ---------- */

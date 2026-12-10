@@ -107,7 +107,10 @@ const STAKES = [5, 10, 20, 50];
 let bet = null;
 
 export function startBet() {
-  if (bet && !bet.result) { toast('Ставка уже идёт'); return; }
+  if (bet && !bet.result) {
+    if (bet.hidden) { bet.hidden = false; renderBet(); } else toast('Ставка уже идёт');
+    return;
+  }
   // Текущий пункт почти кончился или уже ушёл в минус — ставим на следующий.
   const idx = agLeft > BET_WINDOW_S + 5 ? agIdx : agIdx + 1; // eslint-disable-line no-undef
   if (idx >= AGENDA.length) { toast('Повестка почти закрыта — ставить не на что'); return; } // eslint-disable-line no-undef
@@ -121,7 +124,7 @@ export function startBet() {
 }
 
 function renderBet() {
-  if (!bet) return;
+  if (!bet || bet.hidden) return;
   const open = !bet.result && Date.now() < bet.closesAt;
   const sum = (side) => bet.bets.filter((b) => b.side === side).reduce((s, b) => s + b.stake, 0);
   const mine = bet.bets.find((b) => b.by === me().id);
@@ -139,9 +142,14 @@ function renderBet() {
   if (!bet.result) {
     foot += `<div class="hint">Пункт закрывается кнопкой «Следующая тема» во вкладке «Фичи». Успели до конца таймера — «Да».</div>`;
   }
-  const c = floatCard('sh-bet', `<div class="sh-fhead">${icon('gauge')}<b>Ставка</b><span class="muted">банк ${sum('yes') + sum('no')} XP</span></div>
+  const c = floatCard('sh-bet', `<div class="sh-fhead">${icon('gauge')}<b>Ставка</b><span class="muted">банк ${sum('yes') + sum('no')} XP</span><button class="sh-fclose" data-close aria-label="Закрыть ставку" title="Закрыть">${icon('x')}</button></div>
     <div class="q">Уложимся в «${esc(bet.item)}» по таймеру?</div>
     <ul class="sh-betlist">${list}</ul>${foot}`);
+  $('[data-close]', c).onclick = () => {
+    bet.hidden = true;
+    c.remove();
+    if (!bet.result) toast(mine ? 'Ставка закрыта, но остаётся в игре: результат придёт объявлением' : 'Ставка закрыта. Вернуть — кнопкой «Ставка» во вкладке «Фичи»');
+  };
   $$('[data-st]', c).forEach((b) => (b.onclick = () => { bet.stake = Number(b.dataset.st); renderBet(); }));
   $$('[data-side]', c).forEach((b) => (b.onclick = () => {
     if (!spendXP(bet.stake, 'Ставка')) return;

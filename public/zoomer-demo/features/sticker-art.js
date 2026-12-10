@@ -1,6 +1,8 @@
 // Паки стикеров (спека 6.3, космическая версия). Всё нарисовано в коде, чужих картинок нет.
 // «Котики из ТГ» — мок импорта из Telegram, тоже свои.
 
+import { cloverSVG } from './clover.js';
+
 const INK = '#141416';
 const WHITE = '#FFFFFF';
 const TEAR = '#7FD3FF';
@@ -26,6 +28,32 @@ export function meteorSVG(burning = false) {
     <circle cx="56" cy="38" r="3.5" fill="${ROCK_DARK}" opacity=".7"/></svg>`;
 }
 
+const CLOVER = {
+  lol: ['ору', '😂', 'boing', { eyes: 'happy', mouth: 'yawn', armL: 160, armR: 160, tilt: -6 },
+    { front: `<g fill="${TEAR}"><circle cx="28" cy="40" r="3.5"/><circle cx="72" cy="40" r="3.5"/><circle cx="20" cy="30" r="2.5"/><circle cx="80" cy="30" r="2.5"/></g>` }],
+  cry: ['плачу', '😭', 'tick', { eyes: 'closed', mouth: 'o', armL: -25, armR: -25 },
+    { front: `<g fill="${TEAR}">${[[36, 58, 4], [64, 58, 4], [28, 70, 3], [72, 72, 3], [40, 80, 2.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>` }],
+  meteor: ['держи метеорит', '☄️', 'whoosh_rise', { mouth: 'smile', armR: 130, lookX: 0.6 },
+    { front: `<g transform="translate(84 -18) scale(.42)">${meteorSVG().replace(/<\/?svg[^>]*>/g, '')}</g>` }],
+  love: ['сердечки', '🥰', 'chime', { eyes: 'happy', mouth: 'smile', blush: true, armL: 60, armR: 60 },
+    { back: heart(4, 4, 1.6) + heart(96, 0, 1.9) + heart(104, 40, 1.2) }],
+  la: ['ля', '😮', 'pop', { eyes: 'wide', mouth: 'o', armL: 95, armR: 95 },
+    { back: `<path d="M70 -14 h34 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-20 l-8 7 l1 -7 h-7 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6 Z" fill="${WHITE}" stroke="${INK}" stroke-width="2"/>
+      <text x="87" y="5" text-anchor="middle" font-family="Inter, system-ui" font-weight="800" font-size="13" fill="${INK}">ля</text>` }],
+  think: ['думаю', '🤔', 'tick', { lookX: 0.6, lookY: -1, armR: -100, tilt: 4 }, { back: label(104, 0, '?', 26) }],
+  sleep: ['сплю', '😴', 'tick', { eyes: 'closed', mouth: 'o', armL: 6, armR: 6, tilt: 10 },
+    { back: label(96, 6, 'z', 14) + label(108, -8, 'z', 18) }],
+  clap: ['аплодирую', '👏', 'pop', { eyes: 'happy', mouth: 'smile', armL: -55, armR: -55 },
+    { front: `<g stroke="#C6FF3D" stroke-width="2.6" stroke-linecap="round"><path d="M50 98 v7 M41 96 l-3 6 M59 96 l3 6"/></g>` }],
+  shock: ['шок', '😱', 'boing', { eyes: 'wide', mouth: 'yawn', armL: 150, armR: 150 },
+    { back: label(-8, 10, '!', 24) + label(108, 10, '!', 24) }],
+  facepalm: ['фейспалм', '🤦', 'tick', { eyes: 'closed', armR: -115, tilt: 6 }, {}],
+  rocket: ['на взлёт', '🚀', 'whoosh_rise', { eyes: 'happy', mouth: 'smile', armL: 165, armR: 165, legL: 20, legR: 20 },
+    { back: `<path d="M34 96 Q50 150 66 96 Z" fill="${FLAME}"/><path d="M41 96 Q50 128 59 96 Z" fill="${FLAME_CORE}"/>` }],
+  ok: ['ок', '👌', 'coin', { eyes: 'happy', mouth: 'smile', armR: 150 },
+    { front: `<rect x="76" y="-16" width="36" height="20" rx="10" fill="#C6FF3D" stroke="${INK}" stroke-width="2"/>
+      <text x="94" y="-1" text-anchor="middle" font-family="Inter, system-ui" font-weight="800" font-size="11" fill="${INK}">ОК</text>` }],
+};
 
 const WORDS = ['база', 'душно', 'ору', 'жиза', 'кринж', 'имба', 'го', '+', 'нормас', 'ля'];
 const WORD_EMOJI = ['💯', '🥵', '😂', '🫠', '😬', '💪', '🚀', '👍', '👌', '😮'];
@@ -35,6 +63,7 @@ const CAT_FUR = { happy: '#F4A950', sad: '#A7B3C4', angry: '#E07A4F', love: '#F6
 const CAT_LABEL = { happy: ['котик рад', '😺'], sad: ['котик грустит', '😿'], angry: ['котик злится', '😾'], love: ['котик влюблён', '😻'], sleepy: ['котик спит', '😴'], shock: ['котик в шоке', '🙀'], cool: ['котик в очках', '😎'], ok: ['котик одобряет', '👍'] };
 
 export const STICKERS = [
+  ...Object.entries(CLOVER).map(([k, [lbl, emoji, sound]]) => ({ id: `clover-${k}`, pack: 'clover', label: lbl, emoji, sound, shape: 'circle' })),
   ...WORDS.map((w, i) => ({ id: `word-${i}`, pack: 'words', label: w, emoji: WORD_EMOJI[i], sound: 'pop', shape: 'wide' })),
   ...EMOJI.map((e, i) => ({ id: `emoji-${i}`, pack: 'emoji', label: e, emoji: e, sound: 'boing', shape: 'circle' })),
   ...Object.entries(CAT_LABEL).map(([k, [lbl, emoji]]) => ({ id: `cat-${k}`, pack: 'cats', label: lbl, emoji, sound: 'meow', shape: 'circle' })),
@@ -42,7 +71,7 @@ export const STICKERS = [
 const BY_ID = new Map(STICKERS.map((s) => [s.id, s]));
 export const sticker = (id) => BY_ID.get(id);
 export const packStickers = (pack) => STICKERS.filter((s) => s.pack === pack);
-export const PACKS = { words: 'Слова', emoji: 'Эмодзи', cats: 'Котики из ТГ' };
+export const PACKS = { clover: 'Клевер', words: 'Слова', emoji: 'Эмодзи', cats: 'Котики из ТГ' };
 export const isTelegramPackLink = (text) =>
   /^(https?:\/\/)?(t\.me|telegram\.me)\/addstickers\/[A-Za-z0-9_]{3,64}\/?$/.test(text.trim());
 
@@ -83,9 +112,11 @@ export function stickerSVG(id) {
   const s = sticker(id);
   const key = id.split('-').slice(1).join('-');
   let svg = '';
+  if (s.pack === 'clover') svg = cloverSVG(CLOVER[key][3], CLOVER[key][4]);
   if (s.pack === 'words') svg = wordSVG(Number(key));
   if (s.pack === 'emoji') svg = `<svg viewBox="0 0 100 100" aria-hidden="true" style="width:100%;height:100%"><text x="50" y="56" text-anchor="middle" dominant-baseline="middle" font-size="78">${s.emoji}</text></svg>`;
   if (s.pack === 'cats') svg = catSVG(key);
-  cache.set(id, svg);
+  // Клевер — один SVG на всех, id градиента не должен повторяться: копии строим заново.
+  if (s.pack !== 'clover') cache.set(id, svg);
   return svg;
 }

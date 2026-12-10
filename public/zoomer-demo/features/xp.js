@@ -1,7 +1,8 @@
 // XP, уровни и ачивки (спека 6.10). HUD в шапке, всплывающие «+5 XP» у места события, ачивки
-// крупным тостом. XP не дают за время говорения, присутствие и количество реакций.
+// крупным тостом с маскотом. XP не дают за время говорения, присутствие и количество реакций.
 
 import { $, ACH, S, achieve, addXP, emit, esc, h, icon, level, me, on, person, resetDemo, short, toast } from './core.js';
+import { cloverSVG } from './clover.js';
 import { say } from './announce.js';
 
 const SNIPER_HITS = 3;
@@ -87,8 +88,8 @@ const outside = (e) => { if (!pop?.contains(e.target) && !e.target.closest('#sh-
 /* ---------- ачивки ---------- */
 function showAchievement({ title, hint }) {
   const node = h(`<div class="sh-achtoast" role="status">
-    <div class="pic">${icon('trophy')}</div>
-    <div><b>${esc(title)}</b><span>${esc(hint)}</span></div></div>`);
+    <div class="pic">${cloverSVG()}</div>
+    <div><b>${icon('trophy')}${esc(title)}</b><span>${esc(hint)}</span></div></div>`);
   document.body.appendChild(node);
   setTimeout(() => node.classList.add('out'), 4200);
   setTimeout(() => node.remove(), 4600);
