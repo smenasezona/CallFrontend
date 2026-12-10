@@ -1,6 +1,10 @@
 // Точка входа фич Шмяка: модули ставят свои обёртки до того, как пользователь войдёт в комнату.
 import { $, h, wrap } from './core.js';
+import { installAnon, mountAnon } from './anon.js';
+import { enterHuh, installHuh } from './huh.js';
 import { enterMascot } from './mascot.js';
+import { installMeeting } from './meeting.js';
+import { enterOffrecord } from './offrecord.js';
 import { combo, enterStickers, installStickers, spam } from './stickers.js';
 import { checkMe, enterThrows, installThrows, rollCall, stormDemo } from './throws.js';
 import { install as installVibe } from './vibe.js';
@@ -8,12 +12,18 @@ import { install as installVibe } from './vibe.js';
 installVibe();
 installStickers();
 installThrows();
+installMeeting();
+installHuh();
+installAnon();
 
 wrap('enterRoom', () => {
   enterStickers();
   enterMascot();
   enterThrows();
+  enterHuh();
+  enterOffrecord();
   mountThrowCard();
+  mountAnon();
   mountStickerCard();
 });
 

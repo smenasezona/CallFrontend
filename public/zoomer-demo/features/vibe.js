@@ -150,7 +150,7 @@ function badges(id) {
   return `<span class="sh-badges" aria-label="Вайб ${VIBE[p.vibe].name}, батарейка ${BATTERY[p.battery].name}">` +
     `<span title="Вайб: ${VIBE[p.vibe].name}">${vibeIcon(p.vibe)}</span>` +
     `<span title="Батарейка: ${BATTERY[p.battery].name}">${icon(BATTERY[p.battery].icon)}</span>${shield}` +
-    (S.afk.has(id) ? `<span class="sh-afk" title="Похоже, отошёл">${icon('moon')}</span>` : '') + '</span>';
+    (S.afk.has(id) ? `<span class="sh-afk" title="Похоже, не у экрана">${icon('moon')}</span>` : '') + '</span>';
 }
 function badge(node) {
   const id = node.dataset.id;

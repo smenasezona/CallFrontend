@@ -249,12 +249,12 @@ function setAfk(id, on) {
   emit(on ? 'afk' : 'back', { id });
   if (id === me().id) {
     renderMyCrater();
-    if (on) say('Кажется, ты отошёл. Вернёшься — протри кратер');
-    else { say('С возвращением! Показать, что пропустил?'); emit('catchup.open', { reason: 'back' }); }
+    if (on) say('Кажется, тебя нет у экрана. Вернёшься — протри кратер');
+    else { say('С возвращением! Показать, что было без тебя?'); emit('catchup.open', { reason: 'back' }); }
     return;
   }
   if (on) {
-    say(`Кажется, ${short(person(id))} отошёл`);
+    say(`Кажется, ${short(person(id))} нет у экрана`);
     // Бот возвращается сам и протирает кратер; Тимур — нет, до конца встречи.
     if (id !== 'timur') setTimeout(() => setAfk(id, false), 20_000 + r() * 30_000);
   } else say(`С возвращением, ${short(person(id))}!`);
@@ -270,7 +270,7 @@ function paintCraters() {
 }
 
 function crater(id) {
-  const c = h(`<div class="sh-crater" data-for="${id}" title="Похоже, отошёл">${CRATER}</div>`);
+  const c = h(`<div class="sh-crater" data-for="${id}" title="Похоже, не у экрана">${CRATER}</div>`);
   if (id === me().id) {
     c.classList.add('mine');
     c.title = 'Зажми и повози, чтобы протереть';
@@ -292,7 +292,7 @@ function crater(id) {
 function renderMyCrater() {
   $('.sh-afkbar')?.remove();
   if (!S.afk.has(me().id)) return;
-  const bar = h(`<div class="sh-afkbar" role="status"><span class="sh-il">${icon('moon')}На тебе кратер — похоже, ты отходил</span><button class="btn">Протереть</button></div>`);
+  const bar = h(`<div class="sh-afkbar" role="status"><span class="sh-il">${icon('moon')}На тебе кратер — похоже, тебя не было у экрана</span><button class="btn">Протереть</button></div>`);
   bar.querySelector('button').onclick = () => setAfk(me().id, false);
   stage().appendChild(bar);
 }

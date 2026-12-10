@@ -157,11 +157,22 @@ export function mascotCenter() {
 }
 
 /* ---------- реплики и сердечки ---------- */
-export function say(text) {
+export function say(text, ms = BUBBLE_MS) {
   bubble.textContent = text;
   bubble.hidden = false;
+  bubble.classList.toggle('long', text.length > 40);
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => (bubble.hidden = true), BUBBLE_MS);
+  bubbleTimer = setTimeout(() => (bubble.hidden = true), ms);
+}
+
+/** Настроение поверх поведения: offrecord — закрыл глаза и уши, peek — подглядывает. */
+let mood = null;
+export function setMood(m) { mood = m; }
+
+function moodRig(rg) {
+  if (mood === 'offrecord') return { ...rg, eyes: 'closed', mouth: 'none', armL: 150, armR: 150, prop: 'none', sit: 1, legL: 80, legR: 80 };
+  if (mood === 'peek') return { ...rg, eyes: 'open', open: 0.35, armL: 150, armR: 40, prop: 'none' };
+  return rg;
 }
 
 function heart() {
@@ -199,7 +210,7 @@ function frame(now) {
   root.classList.toggle('hidden-peek', hidden);
   root.dataset.align = x < 120 ? 'left' : x > a.width - 120 ? 'right' : 'center';
 
-  const target = M.rig(s, now, [look[0] * facing, look[1]]);
+  const target = moodRig(M.rig(s, now, [look[0] * facing, look[1]]));
   const cur = smooth ?? target;
   const k = 1 - Math.exp(-RIG_RATE * sec);
   const kl = 1 - Math.exp(-LOOK_RATE * sec);
